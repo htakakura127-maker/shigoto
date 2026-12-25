@@ -305,23 +305,23 @@ body.open{background:var(--desk)}
 #newjob{white-space:nowrap}
 .pics small{font-size:14px;font-weight:400}
 #nb,#sb{padding-bottom:32px}
-/* 暗証番号。かかっている間は、下の画面を描かない */
-body.locked>*:not(#lock){visibility:hidden!important}
-#lock{width:100%!important;height:100%!important;max-width:none;max-height:none;margin:0;border:0;border-radius:0!important;background:var(--desk)}
-#lock[open]{display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)}
-#lock::backdrop{background:var(--desk)}
-#lkb{width:min(300px,100%);text-align:center}
-#lkb h2{font-size:20px;margin-bottom:6px}
-#lkb p{min-height:3.2em;font-size:14px;color:var(--sub)}
-#lkb p.err{color:var(--ng);font-weight:700}
-.dots{display:flex;justify-content:center;gap:20px;margin:12px 0 24px}
-.dots i{width:16px;height:16px;border:2px solid var(--edge);border-radius:50%}
-.dots i.on{background:var(--act);border-color:var(--act)}
-.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
-.keys button{height:60px;font-size:24px;font-weight:400;background:var(--paper);touch-action:manipulation}
-.keys button:last-child{font-size:16px}
-.keys .tx{font-size:16px;background:none}
-#lkb .stack{display:grid;gap:10px}
+/* 許可待ち・止められた端末では、下の画面を見せない */
+body.locked>*:not(#gate){visibility:hidden!important}
+#gate{width:100%!important;height:100%!important;max-width:none;max-height:none;margin:0;border:0;border-radius:0!important;background:var(--desk)}
+#gate[open]{display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px)}
+#gate::backdrop{background:var(--desk)}
+#gb{width:min(360px,100%)}
+#gb h2{font-size:22px;margin-bottom:8px}
+#gb p{margin-bottom:16px}
+#gb .no{padding:12px;background:var(--paper);border:1px solid var(--rim);border-radius:10px;text-align:center;font-size:14px;color:var(--sub)}
+#gb .no b{display:block;font-size:40px;line-height:1.3;letter-spacing:.12em;color:var(--ink)}
+#gb .stack{display:grid;gap:10px}
+.ask{margin-bottom:24px;padding:4px 16px 12px;background:var(--mark);border:1px solid var(--mline);border-radius:10px}
+#nb .ask h3{margin-top:12px}
+.ask .per{border-color:var(--mline)}
+.ask .per b{margin-bottom:0}
+.dev{display:flex;align-items:center;gap:8px;min-height:44px}
+.dev span{flex:1}
 .meta .by{font-size:14px;color:var(--sub)}
 .shr{margin-top:8px}
 .shr svg{width:16px;height:16px}
@@ -363,7 +363,7 @@ body.locked>*:not(#lock){visibility:hidden!important}
 <dialog id="fd" class="scroll" aria-labelledby="fdt" tabindex="-1"><div class="fh"><h2 id="fdt">フラグを決める</h2><button class="tx" id="fdclose">閉じる</button></div><div class="fb"><p class="sub">上にあるフラグほど、フラグ順で先に並びます。</p><div id="frows"></div><form class="fnew" id="fnew"><input id="fname" autocomplete="off" placeholder="新しいフラグの名前" aria-label="新しいフラグの名前"><button>追加</button></form></div></dialog>
 <dialog id="nd" class="scroll" aria-labelledby="ndt" tabindex="-1"><div class="fh"><h2 id="ndt">保存と共有</h2><button class="tx" id="ndclose">閉じる</button></div><div class="fb" id="nb"></div></dialog>
 <dialog id="sd" class="scroll" aria-labelledby="sdt" tabindex="-1"><div class="fh"><h2 id="sdt">仕事の共有</h2><button class="tx" id="sdclose">閉じる</button></div><div class="fb" id="sb"></div></dialog>
-<dialog id="lock" aria-label="暗証番号" tabindex="-1"><div id="lkb"></div></dialog>
+<dialog id="gate" aria-labelledby="gt" tabindex="-1"><div id="gb"></div></dialog>
 <input type="file" id="nfile" accept=".json,application/json" hidden>
 <input type="file" id="pf" accept="image/*" multiple hidden>
 <div id="toast" role="status" hidden></div>
@@ -434,9 +434,9 @@ const waiting=()=>{const p=picsIn();return dirty().length+PQ.filter(x=>p.has(x))
 
 async function call(action,o={}){
   let r,j;
-  try{r=await fetch(N.api,{method:'POST',body:JSON.stringify({action,key:N.key,me:N.me,...o}),signal:AbortSignal.timeout?.(90000)})}catch(e){throw Object.assign(Error('いまGoogleにつながりません'),{code:'off'})}
+  try{r=await fetch(N.api,{method:'POST',body:JSON.stringify({action,key:N.key,me:N.me,db:N.db,dev:DEV,dn:devName(),...o}),signal:AbortSignal.timeout?.(90000)})}catch(e){throw Object.assign(Error('いまGoogleにつながりません'),{code:'off'})}
   try{j=await r.json()}catch(e){throw Object.assign(Error('Googleから正しい返事がありません。URLが違うか、Googleが混み合っています'),{code:'bad'})}
-  if(!j.ok)throw Object.assign(Error(j.error||'Google側でエラーが起きました'),{code:j.code});
+  if(!j.ok)throw Object.assign(Error(j.error||'Google側でエラーが起きました'),{code:j.code,no:j.no});
   return j;
 }
 
@@ -525,7 +525,7 @@ function access(r){
 }
 
 async function sync(){
-  if(!N.api||!db||!S||stopped||!booted)return;
+  if(!N.api||!db||!S||stopped||gateOn==='home')return;
   if(syncing){again=true;return}
   syncing=true;err=null;let got=false;badge();
   try{
@@ -533,27 +533,29 @@ async function sync(){
       again=false;
       const all=dirty().filter(o=>!bad.some(b=>b.k===o.k&&b.j===o.j)),out=[];let size=0;
       for(const o of all){if(out.length>=150||size>8e5)break;out.push(o);size+=o.j.length}
-      const to=N.api,r=await call('sync',{db:N.db,since:N.rev,recs:out,full:N.people?0:1});
+      const to=N.api,r=await call('sync',{db:N.db,since:N.rev,recs:out,full:N.people&&N.devs?0:1});
       if(!db||stopped||N.api!==to)return;
       if(r.reset){B={};N.db=r.db;N.rev=0;store.putAll({base:B,net:N});continue}
       for(const o of out)if(o.k in r.done)B[o.k]={r:r.done[o.k],j:o.j,w:B[o.k]?.w||N.me};
       bad=[...bad.filter(b=>all.every(o=>o.k!==b.k)),...out.filter(o=>r.bad.includes(o.k)).map(o=>({k:o.k,j:o.j}))];
       const seen=canon([N.in,N.out,N.people]);access(r);if(seen!==canon([N.in,N.out,N.people])||r.no?.length)got=true;
+      if(r.key){N.key=r.key;delete N.prev}delete N.stop;if(r.devs)gotDevs(r.devs);
       if(r.recs.length){const t=table(S);r.recs.forEach(x=>receive(x,t));joinItems();got=true}
       N.rev=r.rev;
       store.putAll({state:S,base:B,net:N});okAt=Date.now();
       if(!again&&all.length<=out.length&&!r.recs.length&&!r.no?.length)break;
     }
-    if(got)redraw();
+    openGate();if(got)redraw();
     badge();await sendPics();
   }catch(e){
-    err=e;
+    err=e;if(e.code==='wait')gate('wait',e.no);
+    if(e.code==='stop'){N.stop=1;store.put('net',N);gate('stop')}
     /* 開いたリンクが別の人のもの・使えないものだったら、前の接続に戻す */
     if(N.prev&&(e.code==='other'||e.code==='auth')){N.key=N.prev;delete N.prev;store.put('net',N);again=true;toast(e.code==='other'?'別の人の接続リンクだったので、つなぎ替えませんでした':'使えない接続リンクだったので、つなぎ替えませんでした')}
   }
   finally{
     syncing=false;const quiet=Date.now()-lastUse>3e5;
-    nextAt=Date.now()+(again?500:err?(err.code==='off'?2e4:6e4):quiet?12e4:3e4);
+    nextAt=Date.now()+(again?500:err?(err.code==='wait'?5e3:err.code==='off'?2e4:6e4):quiet?12e4:3e4);
     badge();if(!err)fetchAhead();
   }
 }
@@ -606,6 +608,7 @@ const state=()=>{
   if(!N.api)return ['未接続','この端末の中だけに保存しています。',1];
   if(bad.length)return ['送れない内容あり',`長すぎて送れない内容が${bad.length}件あります。メモなら2つに分けてください。`,1];
   if(err&&err.code!=='off')return [n?`未送信 ${n}件`:'要確認',err.message+'。',1];
+  const ask=(N.devs||[]).filter(d=>d.on===2).length;if(ask&&!err)return [`許可待ち ${ask}件`,'新しい端末が許可を待っています。',1];
   if(n)return [err?`未送信 ${n}件`:'送信中',err?`いまつながりません。${n}件はこの端末に残っていて、つながると自動で送ります。`:`${n}件を送っています。`,0];
   return [err?'圏外':'保存済み',(okAt?`${hm(okAt)} にGoogleとそろえました。`:'Googleとそろえています。')+(err?'いまはつながりません。':''),0];
 };
@@ -616,6 +619,49 @@ function paint(){
   const s=$('#nst');if(s&&s.textContent!==say)s.textContent=say;
 }
 
+/* 端末の許可。DEV＝この端末のしるし（この端末とGoogleだけが知っている。リンクや控えには入れない） */
+let DEV='',gateOn='',gateDone=null;
+function devName(){
+  const u=navigator.userAgent,os=/iPhone/.test(u)?'iPhone':/iPad/.test(u)||/Mac/.test(u)&&navigator.maxTouchPoints>1?'iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows PC':/Mac/.test(u)?'Mac':'端末';
+  return os+'（'+(isApp()?'アプリ':/Edg/.test(u)?'Edge':/CriOS|Chrome/.test(u)?'Chrome':/Firefox|FxiOS/.test(u)?'Firefox':/Safari/.test(u)?'Safari':'ブラウザ')+'）';
+}
+const isApp=()=>!!navigator.standalone||matchMedia('(display-mode:standalone)').matches;
+const isApple=()=>/^(iPhone|iPad)/.test(devName());
+function gate(mode,no=''){
+  if(gateOn===mode&&$('#gate').dataset.no===String(no))return;
+  gateOn=mode;$('#gate').dataset.no=no;document.body.classList.add('locked');
+  $('#gb').innerHTML=mode==='home'?`<h2 id="gt">先にホーム画面へ追加してください</h2><p>iPhoneでは、アイコンから開いた画面は別の端末として扱われます。先に追加すると、許可が1回で済みます。</p><p>1. 共有ボタンを押す（なければ右下の「…」の中）<br>2.「ホーム画面に追加」を押す<br>3. できたアイコンから開く</p><div class="stack"><button data-gt="stay">追加せず、このまま使う</button></div>`
+  :mode==='wait'?`<h2 id="gt">許可を待っています</h2><p>使用中の端末か、管理する人の仕事メモに「許可待ち」が出ます。確認番号が同じか確かめて、許可してもらってください。</p>${no?`<p class="no">確認番号<b>${esc(no)}</b></p>`:''}<p class="sub">許可されると、自動で開きます。</p><div class="stack"><button data-gt="quit">つなぐのをやめる</button></div>`
+  :`<h2 id="gt">この端末は止められています</h2><p>また使うときは、使用中の端末か、管理する人に「また使えるようにする」を押してもらってください。</p><div class="stack"><button data-gt="again">もう一度確かめる</button><button class="del" data-gt="bye">この端末から消す</button></div>`;
+  const d=$('#gate');if(!d.open)d.showModal();d.focus();
+}
+function openGate(){
+  if(!gateOn)return;gateOn='';document.body.classList.remove('locked');$('#gate').close();gateDone?.();gateDone=null;
+  if(!V.cur&&matchMedia('(min-width:840px)').matches)V.cur=live(S.jobs)[0]?.id||'';reveal();draw();
+}
+$('#gate').addEventListener('cancel',e=>e.preventDefault());
+$('#gate').addEventListener('close',()=>{if(!gateOn)return;if(stopped){gateOn='';document.body.classList.remove('locked')}else $('#gate').showModal()});
+$('#gate').addEventListener('click',e=>{
+  e.stopPropagation();const b=e.target.closest('[data-gt]'),k=b?.dataset.gt;if(!k)return;
+  if(k==='stay')openGate();
+  else if(k==='again'){b.disabled=true;sync().then(()=>b.disabled=false)}
+  else if(k==='bye')bye(b);
+  else{N={api:'',key:'',db:'',rev:0,seen:N.seen};err=null;store.put('net',N);history.replaceState(null,'',location.pathname);openGate();openNet()}
+});
+/* 端末の一覧が届いたとき。新しい許可待ちがあれば知らせる */
+function gotDevs(a){
+  const old=N.devs||[],was=canon(old);N.devs=a;if(was===canon(a))return;
+  if(a.some(d=>d.on===2&&!old.some(o=>o.id===d.id)))toast('新しい端末が許可を待っています。上の「許可待ち」を押してください');
+  if($('#nd').open&&!document.activeElement?.matches?.('#nd input'))drawNet();
+}
+const at_=t=>{const d=new Date(t);return d.getMonth()+1+'/'+d.getDate()+' '+hm(t)};
+const askHtml=()=>{const a=(N.devs||[]).filter(d=>d.on===2);return a.length?`<div class="ask"><h3>許可待ちの端末</h3><p class="sub">相手の画面の確認番号と同じときだけ許可してください。覚えがなければ断ります。</p>${a.map(d=>`<div class="per"><b>${d.u===N.me?'あなたの':esc(who(d.u))+'さんの'} ${esc(d.name)}</b><p>${at_(d.at)}　確認番号 <b style="display:inline;font-size:20px">${esc(d.no)}</b></p><div class="acts2"><button class="pri" data-dop="allow" data-did="${esc(d.id)}">許可する</button><button class="del" data-dop="stop" data-now="1" data-did="${esc(d.id)}">断る</button></div></div>`).join('')}</div>`:''};
+const devsHtml=u=>(N.devs||[]).filter(d=>d.u===u&&d.on!==2).map(d=>`<div class="dev"><span>${esc(d.name)}<br><small class="sub">${at_(d.at)} から${d.here?'・この端末':d.on?'':'・停止中'}</small></span>${d.here?'':d.on?`<button class="tx del" data-dop="stop" data-did="${esc(d.id)}">止める</button>`:`<button class="tx" data-dop="allow" data-did="${esc(d.id)}">また使えるようにする</button><button class="tx del" data-dop="forget" data-did="${esc(d.id)}">一覧から消す</button>`}</div>`).join('');
+async function deviceOp(b){
+  const {dop,did}=b.dataset;if(dop==='stop'&&!b.dataset.now&&!b.dataset.sure){b.dataset.sure=1;b.textContent='本当に止める';return}
+  b.disabled=true;try{await call('device',{op:dop,id:did});await sync();drawNet();toast({allow:'許可しました',stop:b.dataset.now?'断りました':'止めました',forget:'一覧から消しました'}[dop])}catch(e){b.disabled=false;toast(e.message)}
+}
+
 /* 接続リンク：Googleのプログラムの番号と合言葉をつないだもの。#より後ろは、どこのサーバーにも送られない */
 const idOf=u=>String(u).match(/^https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros(?:\/u\/\d+)?)\/s\/([\w-]{20,})\/exec\b/)?.[1]||'';
 const apiOf=id=>'https://script.google.com/macros/s/'+id+'/exec';
@@ -623,7 +669,7 @@ const linkIn=s=>{const m=String(s).match(/#c=([\w-]{20,})\.([\w-]{8,})/);return 
 const myLink=()=>location.origin+location.pathname+'#c='+idOf(N.api)+'.'+N.key;
 async function connect(id,key){
   const old=N;N={api:apiOf(id),key,db:'',rev:0,seen:old.seen};
-  try{await call('sync',{db:'',since:0,recs:[]})}catch(e){N=old;throw e}
+  try{await call('sync',{db:'',since:0,recs:[]})}catch(e){if(e.code==='wait'){store.put('net',N);return sync()}N=old;throw e}
   if(old.db&&old.api===N.api)Object.assign(N,{db:old.db,rev:old.rev});
   store.put('net',N);navigator.storage?.persist?.().catch(()=>{});await sync();if(err)throw err;
 }
@@ -684,11 +730,11 @@ async function takeIn(file){
 let showQr=false;
 function drawNet(say=''){
   const phone=touch.matches,app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
-  $('#nb').innerHTML=(N.api?`<p id="nst" role="status">${esc(state()[1])}</p>${phone&&!app?'<div class="tip"><b>ホーム画面に置く</b><p>Safariの共有ボタンから「ホーム画面に追加」を押すと、アプリのように開けます。開いたときに接続を聞かれたら、下の「接続リンクをコピー」で写したものを貼ってください。</p></div>':''}
+  $('#nb').innerHTML=(N.api?`${askHtml()}<p id="nst" role="status">${esc(state()[1])}</p>${phone&&!app?'<div class="tip"><b>ホーム画面に置く</b><p>Safariの共有ボタンから「ホーム画面に追加」を押すと、アプリのように開けます。開いたときに接続を聞かれたら、下の「接続リンクをコピー」で写したものを貼ってください。</p></div>':''}
     <div class="acts2"><button id="nsync">今すぐそろえる</button><button id="nlink">接続リンクをコピー</button></div>
-    ${phone?'':`<h3>自分のiPhoneで開く</h3>${showQr?`${qr(myLink())}<p class="sub">iPhoneのカメラで読み取り、Safariで開きます。このQRコードがあれば誰でもあなたのメモを見られるので、人に見せないでください。</p><button class="tx" id="nqr">QRコードを隠す</button>`:'<button id="nqr">QRコードを出す</button>'}`}`
+    ${phone?'':`<h3>自分のiPhoneで開く</h3>${showQr?`${qr(myLink())}<p class="sub">iPhoneのカメラで読み取り、Safariで開きます。そのあと、この画面に出る「許可待ち」を許可すると使えます。人には見せないでください。</p><button class="tx" id="nqr">QRコードを隠す</button>`:'<button id="nqr">QRコードを出す</button>'}`}`
   :`<p>${say?'':'Googleにつなぐと、PCとiPhoneで同じ内容になります。'}</p><form id="nf"><div class="f"><label for="nu">ウェブアプリのURL（または接続リンク）</label><input id="nu" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/…/exec"></div><div class="f"><label for="nk">合言葉</label><input id="nk" autocomplete="off" autocapitalize="off" spellcheck="false"><small>接続リンクを貼ったときは、書かなくてかまいません</small></div><p class="err" id="ne" role="alert">${esc(say)}</p><button class="pri" id="ngo">つなぐ</button></form>`)
-  +(N.api?peopleHtml():'')+(PIN?`<h3>暗証番号</h3><p class="sub">この端末だけのものです。Googleには送らないので、管理する人にも分かりません。</p><div class="f"><label for="pkeep">次に聞くまで</label><select id="pkeep">${[[0,'毎回聞く'],[1,'1日'],[7,'7日'],[30,'30日']].map(([v,t])=>`<option value="${v}" ${(PIN.keep||0)===v?'selected':''}>${t}</option>`).join('')}</select><small>最後に暗証番号を入れたときから数えます。その間は、この端末を開ける人なら誰でも見られます。</small></div><div class="acts2"><button id="plock">今すぐロックする</button><button id="pchg">暗証番号を変える</button></div>`:'')+`<h3>控え</h3><p class="sub">すべての内容と写真を1つのファイルにします。iPhoneでは、保存先にiCloud Driveも選べます。</p><div class="acts2"><button id="nout">控えを保存</button><button id="nin">控えから取り込む</button></div>`
+  +(N.api?peopleHtml():'')+`<h3>控え</h3><p class="sub">すべての内容と写真を1つのファイルにします。iPhoneでは、保存先にiCloud Driveも選べます。</p><div class="acts2"><button id="nout">控えを保存</button><button id="nin">控えから取り込む</button></div>`
   +(N.api?`<h3>この端末をやめる</h3><p class="sub">この端末の中の内容と接続を消します。Googleの内容は消えません。${phone?'ホーム画面のアイコンも消してください。':''}</p><button class="del" id="nbye">この端末から消す</button>`:'');
 }
 /* 使う人。追加や停止は、管理する人（u0）だけができる */
@@ -698,7 +744,8 @@ function peopleHtml(){
   if(!N.people)return N.db?'<h3>ほかの人と使う</h3><p class="sub">Google側のプログラムを新しくすると使えます。</p>':'';
   const adm=N.me===ADMIN,name=N.people.find(u=>u.id===N.me)?.name||'';
   return `<h3>あなたの名前</h3><form id="pn" class="fnew" style="margin:8px 0"><input id="pname" value="${esc(name)}" maxlength="20" autocomplete="off" placeholder="例：山田" aria-label="あなたの名前"><button>保存</button></form>`
-  +(adm?`<h3>使う人</h3><p class="sub">人ごとに別の接続リンクを渡します。ほかの人に見えるのは、共有した仕事だけです。</p>${N.people.filter(u=>u.id!==ADMIN).map(u=>`<div class="per"><b>${esc(u.name)}${u.on?'':'（停止中）'}</b>${inv?.id===u.id?`${qr(linkOf(inv.key))}<p class="sub">${esc(u.name)}さん専用の接続です。開いた人は${esc(u.name)}さんのメモを見られるので、本人だけに渡してください。</p>`:''}<div class="acts2">${u.on?(inv?.id===u.id?`<button data-pcopy>リンクをコピー</button><button class="tx" data-phide>隠す</button><button class="tx" data-pop="rekey" data-pid="${esc(u.id)}">リンクを作り直す</button>`:`<button data-pop="link" data-pid="${esc(u.id)}">接続リンクを出す</button>`)+`<button class="tx del" data-pop="off" data-pid="${esc(u.id)}">止める</button>`:`<button data-pop="on" data-pid="${esc(u.id)}">また使えるようにする</button>`}</div></div>`).join('')}<form id="pa" class="fnew" style="margin:12px 0"><input id="padd" maxlength="20" autocomplete="off" placeholder="追加する人の名前" aria-label="追加する人の名前"><button>追加</button></form>`
+  +(N.devs?`<h3>あなたの端末</h3>${devsHtml(N.me)}`:'')
+  +(adm?`<h3>使う人</h3><p class="sub">人ごとに別の接続リンクを渡します。ほかの人に見えるのは、共有した仕事だけです。</p>${N.people.filter(u=>u.id!==ADMIN).map(u=>`<div class="per"><b>${esc(u.name)}${u.on?'':'（停止中）'}</b>${inv?.id===u.id?`${qr(linkOf(inv.key))}<p class="sub">${esc(u.name)}さん専用の接続です。本人だけに渡してください。開いただけでは何も見えず、ここで許可すると使えます。</p>`:''}${devsHtml(u.id)}<div class="acts2">${u.on?(inv?.id===u.id?`<button data-pcopy>リンクをコピー</button><button class="tx" data-phide>隠す</button><button class="tx" data-pop="rekey" data-pid="${esc(u.id)}">リンクを作り直す</button>`:`<button data-pop="link" data-pid="${esc(u.id)}">接続リンクを出す</button>`)+`<button class="tx del" data-pop="off" data-pid="${esc(u.id)}">止める</button>`:`<button data-pop="on" data-pid="${esc(u.id)}">また使えるようにする</button>`}</div></div>`).join('')}<form id="pa" class="fnew" style="margin:12px 0"><input id="padd" maxlength="20" autocomplete="off" placeholder="追加する人の名前" aria-label="追加する人の名前"><button>追加</button></form>`
   :`<p class="sub">内容は${esc(who(ADMIN))}さんのGoogleに保存されます。この画面でほかの人に見えるのは共有した仕事だけですが、${esc(who(ADMIN))}さんは保存先の表を開くと、すべての内容を見られます。</p>`);
 }
 async function person(op,o={}){
@@ -716,81 +763,13 @@ async function sendShare(b,o,msg){
   b.disabled=true;
   try{await sync();if(err)throw err;await call('share',{job:sh.job,...o});await sync();$('#sd').close();draw();toast(msg)}catch(e){b.disabled=false;toast(e.code==='off'?'つながっているときに、もう一度押してください':e.message)}
 }
-/* 暗証番号。この端末の中だけに、元の数字へ戻せない形で持つ。Googleにも控えにも入れない */
-let PIN=null,locked=false,lk=null,booted=false,hidAt=0,lkT=0;
-const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-const keyDig=async k=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('shigoto '+k)));
-async function pinDig(pin,salt){
-  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
-  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:200000},k,256));
-}
-/* 5回まちがえたら1分、次から5分、10回をこえたら1時間待つ */
-const pinWait=n=>n<5?0:n===5?6e4:n<10?3e5:36e5;
-/* iPhoneのSafariでは、ホーム画面に追加できるようリンクを付けておく。鍵がかかっている間は外す */
-const showLink=on=>history.replaceState(null,'',location.pathname+(on&&N.api&&touch.matches&&!navigator.standalone?'#c='+idOf(N.api)+'.'+N.key:''));
-function lock(change=false){
-  showLink(false);
-  return new Promise(done=>{lk={step:PIN?(change?'old':'in'):'new',a:'',first:'',msg:'',change,done,busy:false};locked=true;document.body.classList.add('locked');drawLock();const d=$('#lock');if(!d.open)d.showModal();d.focus()});
-}
-/* しばらく聞かない（日数 keep）。最後に入れた時刻 ok から数える。時計が戻されていたら聞く */
-const pinOk=()=>{const t=PIN?.keep?Date.now()-PIN.ok:-1;return t>=0&&t<PIN.keep*864e5};
-const enter=()=>pinOk()?showLink(true):lock();
-function unlock(){const f=lk.done;lk=null;locked=false;clearTimeout(lkT);document.body.classList.remove('locked');$('#lock').close();showLink(true);f()}
-function drawLock(){
-  clearTimeout(lkT);if(!lk)return;const w=PIN&&/^(in|old)$/.test(lk.step)?Math.ceil((PIN.until-Date.now())/1000):0;
-  if(lk.step==='forget'){
-    const n=N.api?waiting():0;
-    $('#lkb').innerHTML=`<h2>暗証番号を忘れたとき</h2><p>暗証番号は、管理する人にも分かりません。この端末の中を消して、つなぎ直します。Googleに届いている内容は消えません。</p>${N.api?(n?`<p class="err">まだ送っていない${n}件は消えます。</p>`:''):'<p class="err">Googleにつないでいないので、この端末の内容はすべて消えます。</p>'}<p>つなぎ直すには、接続リンクが必要です。ほかの端末の「接続リンクをコピー」で写すか、管理する人にもらってください。</p><div class="stack"><button class="del" data-lk="wipe">この端末の中を消す</button><button data-lk="back">戻る</button></div>`;
-    return;
-  }
-  const T={in:['暗証番号','4桁の数字を入れてください'],old:['暗証番号を変える','今の暗証番号を入れてください'],new:['新しい暗証番号を決める','この端末を開くときに使う、4桁の数字です。管理する人にも分かりません'],again:['もう一度入れる','確かめのため、同じ数字を入れてください']}[lk.step];
-  const msg=w>0?`まちがいが続いたので、${w>90?'あと'+Math.ceil(w/60)+'分':'あと'+w+'秒'}待ってください`:lk.msg;
-  const f=document.activeElement?.dataset?.lk;
-  $('#lkb').innerHTML=`<h2>${T[0]}</h2><p class="${msg?'err':''}" role="status">${msg||T[1]}</p><div class="dots" role="img" aria-label="${lk.a.length}桁入力済み">${[0,1,2,3].map(i=>`<i class="${i<lk.a.length?'on':''}"></i>`).join('')}</div><div class="keys">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-lk="${n}" ${w>0?'disabled':''}>${n}</button>`).join('')}${lk.change?'<button class="tx" data-lk="quit">やめる</button>':'<span></span>'}<button data-lk="0" ${w>0?'disabled':''}>0</button><button class="tx" data-lk="del" aria-label="1つ消す">消す</button></div>${/^(in|old)$/.test(lk.step)?'<button class="tx" data-lk="forget">暗証番号を忘れた</button>':''}`;
-  if(f)$(`[data-lk="${f}"]`)?.focus();
-  if(w>0)lkT=setTimeout(drawLock,1000);
-}
-async function pressLock(k,b){
-  if(!lk||lk.busy)return;
-  if(k==='quit'&&lk.change)return unlock();
-  if(k==='forget'||k==='back'){lk.step=k==='back'?(lk.change?'old':'in'):'forget';lk.a=lk.msg='';return drawLock()}
-  if(k==='wipe'){
-    if(!b.dataset.sure){b.dataset.sure=1;b.textContent='本当に消す';return}
-    lk.busy=true;b.disabled=true;b.textContent='消しています';if(N.api&&waiting()){booted=true;await Promise.race([sync(),new Promise(r=>setTimeout(r,15000))])}
-    const lost=N.key?await keyDig(N.key):undefined;stopped=true;const d=db;db=null;clearTimeout(st);
-    await new Promise((ok,ng)=>{const t=d.transaction('kv','readwrite'),o=t.objectStore('kv');o.clear();if(lost)o.put(lost,'lost');t.oncomplete=ok;t.onerror=ng});
-    return location.reload();
-  }
-  if(k==='del'){lk.a=lk.a.slice(0,-1);return drawLock()}
-  if(!/^\d$/.test(k)||lk.step==='forget'||/^(in|old)$/.test(lk.step)&&PIN.until>Date.now())return;
-  lk.msg='';lk.a+=k;drawLock();if(lk.a.length<4)return;
-  lk.busy=true;const a=lk.a;
-  try{
-    if(lk.step==='in'||lk.step==='old'){
-      /* 先に回数を増やして残す。途中で閉じても、数え直しにならない */
-      PIN.n++;PIN.until=Date.now()+pinWait(PIN.n);store.put('pin',{...PIN});
-      if(await pinDig(a,PIN.s)===PIN.h){PIN.n=PIN.until=0;PIN.ok=Date.now();store.put('pin',{...PIN});if(lk.step==='in')return unlock();lk.step='new'}
-      else{lk.msg='暗証番号が違います';if(PIN.until)PIN.until=Date.now()+pinWait(PIN.n)}
-    }else if(lk.step==='new'){lk.first=a;lk.step='again'}
-    else if(a!==lk.first){lk.step='new';lk.msg='2回の数字が違いました。もう一度決めてください'}
-    else{const salt=hex(crypto.getRandomValues(new Uint8Array(16)));PIN={s:salt,h:await pinDig(a,salt),n:0,until:0,keep:PIN?.keep||0,ok:Date.now()};store.put('pin',{...PIN});const c=lk.change;unlock();if(c)toast('暗証番号を変えました');return}
-    lk.a='';
-  }catch(e){if(lk){lk.a='';lk.msg='確かめられませんでした。もう一度入れてください'}}
-  finally{if(lk){lk.busy=false;drawLock()}}
-}
-$('#lock').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-lk]');if(b)pressLock(b.dataset.lk,b)});
-$('#lock').addEventListener('cancel',e=>{e.preventDefault();if(lk?.change)pressLock('quit')});
-$('#lock').addEventListener('close',()=>{if(!locked)return;if(stopped){locked=false;lk=null;document.body.classList.remove('locked')}else $('#lock').showModal()});
-document.addEventListener('keydown',e=>{if(!locked||e.ctrlKey||e.metaKey||e.altKey)return;if(/^\d$/.test(e.key)){e.preventDefault();pressLock(e.key)}else if(e.key==='Backspace'){e.preventDefault();pressLock('del')}});
-/* 5分以上ほかの画面にいたら、戻ったときにもう一度聞く */
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(booted&&!locked&&!stopped&&PIN&&hidAt&&!pinOk()&&(PIN.keep||Date.now()-hidAt>3e5))lock()});
 const openNet=say=>{showQr=false;inv=null;drawNet(say);const d=$('#nd');if(!d.open)d.showModal();d.focus()};
 async function goConnect(){
   const u=$('#nu').value.trim(),l=linkIn(u),id=l?.id||idOf(u),key=l?.key||$('#nk').value.trim(),e=$('#ne'),b=$('#ngo');e.textContent='';
   if(!id)return e.textContent='URLが違うようです。「https://script.google.com/」で始まり「/exec」で終わるものを貼ってください。';
   if(!key)return e.textContent='合言葉を入れてください。';
   b.disabled=true;b.textContent='つないでいます';
-  try{await connect(id,key);drawNet();draw();toast('つながりました')}catch(x){if(N.api)return drawNet();e.textContent=x.message+'。';b.disabled=false;b.textContent='つなぐ'}
+  try{await connect(id,key);if(gateOn)return $('#nd').close();drawNet();draw();toast('つながりました')}catch(x){if(N.api)return drawNet();e.textContent=x.message+'。';b.disabled=false;b.textContent='つなぐ'}
 }
 async function bye(b){
   const n=waiting();
@@ -1112,7 +1091,8 @@ document.addEventListener('click',e=>{
   else if(d.delmemo){const before=JSON.stringify(S);shut();memoOf(d.delmemo).del=Date.now();save();draw();toast('削除しました',before)}
   else if(d.share!==undefined){sh={job:V.cur,to:{...N.out?.[V.cur]}};drawShare();$('#sd').showModal();$('#sd').focus()}
   else if(d.sto){d.v?sh.to[d.sto]=d.v:delete sh.to[d.sto];$$('[data-sto]').filter(x=>x.dataset.sto===d.sto).forEach(x=>x.setAttribute('aria-pressed',x===b))}
-  else if(d.pop){if((d.pop==='off'||d.pop==='rekey')&&!d.sure){d.sure=1;b.textContent=d.pop==='off'?'本当に止める':'前のリンクは使えなくなります。作り直す';return}b.disabled=true;person(d.pop,{id:d.pid}).then(()=>b.disabled=false)}
+  else if(d.pop){if((d.pop==='off'||d.pop==='rekey')&&!d.sure){d.sure=1;b.textContent=d.pop==='off'?'本当に止める':'前のリンクでは端末を足せなくなります。作り直す';return}b.disabled=true;person(d.pop,{id:d.pid}).then(()=>b.disabled=false)}
+  else if(d.dop)deviceOp(b);
   else if(d.pcopy!==undefined)navigator.clipboard.writeText(linkOf(inv.key)).then(()=>toast('コピーしました。本人だけに渡してください'),()=>toast('コピーできませんでした'));
   else if(d.phide!==undefined){inv=null;drawNet()}
   else if(d.fold!==undefined){V.fold=!V.fold;saveV();drawJob();$('[data-fold]').focus({preventScroll:true})}
@@ -1142,8 +1122,6 @@ document.addEventListener('click',e=>{
     case'keepw':keepNote();break;
     case'backb':V.cur='';menu=null;saveV();draw();$('#list').scrollTop=listY;break;
     case'clear':Object.assign(V,{q:'',client:'',site:'',status:'',flag:''});$('#q').value='';refilter();break;
-    case'plock':PIN.ok=0;store.put('pin',{...PIN});$('#nd').close();lock();break;
-    case'pchg':$('#nd').close();lock(true);break;
     case'sdclose':$('#sd').close();break;
     case'sok':sendShare(b,{to:sh.to},Object.keys(sh.to).length?'共有しました':'共有をやめました');break;
     case'sleave':if(!b.dataset.sure){b.dataset.sure=1;b.textContent='本当に抜ける';break}sendShare(b,{leave:1},'共有から抜けました');break;
@@ -1190,14 +1168,13 @@ document.addEventListener('input',e=>{
 $('#pf').addEventListener('change',e=>addPics([...e.target.files],e.target.dataset.job_,e.target.dataset.to));
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
-  if(t.id==='pkeep'){PIN.keep=+t.value;store.put('pin',{...PIN});toast(PIN.keep?`この端末では、${PIN.keep}日間は暗証番号を聞きません`:'開くたびに暗証番号を聞きます')}
-  else if(t.id==='ms'){V.ms=t.value;saveV();drawJob()}
+  if(t.id==='ms'){V.ms=t.value;saveV();drawJob()}
   else if(d.fn||d.fc){const f=S.flags.find(f=>f.id===(d.fn||d.fc));if(d.fc)f.color=t.value;else if(t.value.trim())f.name=t.value.trim();else t.value=f.name;save();draw();if(d.fc)$('.mk',t.parentElement).style.setProperty('--f',COL[f.color])}
 });
 $('#fnew').addEventListener('submit',e=>{e.preventDefault();const n=$('#fname').value.trim();if(!n)return $('#fname').focus();
   if(S.flags.some(f=>norm(f.name)===norm(n)))return toast('同じ名前のフラグがあります');
   const c=Object.keys(COL).find(c=>!S.flags.some(f=>f.color===c))||'赤';S.flags.push({id:uid(),name:n,color:c});$('#fname').value='';save();draw();drawFlags()});
-for(const k of['fd','dlg','nd','sd','lock'])$('#'+k).addEventListener('close',()=>document.body.append($('#toast')));
+for(const k of['fd','dlg','nd','sd','gate'])$('#'+k).addEventListener('close',()=>document.body.append($('#toast')));
 document.addEventListener('pointerdown',e=>{if(menu&&!e.target.closest('.menu,.gear'))shut()});
 document.addEventListener('keydown',e=>{
   if(menu&&e.key==='Escape'){const g=$(`[data-gear="${menu.id}"]`);shut();g?.focus()}
@@ -1222,32 +1199,33 @@ $('#nfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
   const say=(t,b='開き直す')=>$('#rows').innerHTML=`<div class="empty"><p>${t}</p><button id="again">${b}</button></div>`,slow=setTimeout(()=>say('保存した内容を読み込んでいます'),1500);
   /* 同じ端末で2つ開いたときは、あとから開いた方だけを使う（古い画面が、新しい内容を上書きしないように） */
   if(navigator.locks)await new Promise(ok=>navigator.locks.request(DBN,{steal:true},()=>{ok();return new Promise(()=>{})}).catch(()=>{
-    ok();stopped=true;db=null;S=null;clearTimeout(slow);document.body.classList.remove('open');$$('dialog[open]').forEach(d=>d.close());$('#job').innerHTML='';$('#syncb').textContent='';$('.lh').inert=true;say('別の画面で開いたので、こちらは止めました。書いた内容は保存されています。','こちらで使う')}));
+    ok();stopped=true;db=null;S=null;clearTimeout(slow);document.body.classList.remove('open');$$('dialog[open]').forEach(d=>d.close());$('#job').innerHTML='';$('#syncb').textContent='';$('.lh').inert=true;gateOn='';document.body.classList.remove('locked');say('別の画面で開いたので、こちらは止めました。書いた内容は保存されています。','こちらで使う')}));
   if(stopped)return;
   const o={};
-  try{const d=await store.open(),K=['state','view','draft','net','base','pq','pin','lost'];const v=await Promise.all(K.map(k=>store.get(k,d)));K.forEach((k,i)=>o[k]=v[i]);
+  try{const d=await store.open(),K=['state','view','draft','net','base','pq','dev'];const v=await Promise.all(K.map(k=>store.get(k,d)));K.forEach((k,i)=>o[k]=v[i]);
     (await store.keys(d)).forEach(k=>String(k).startsWith('p:')&&have.add(k.slice(2)));if(stopped)return;db=d}
   catch(e){clearTimeout(slow);say('この端末に保存した内容を読み込めませんでした。中身は変えていません。開き直してください。');return}
   clearTimeout(slow);
   S=o.state||{jobs:[],items:[],changes:[],memos:[],flags:flags0(),kana:{},mf:{}};if(o.net)N=o.net;S.mf||={};if(N.db&&!N.me)N.me=ADMIN;B=o.base||{};PQ=o.pq||[];
+  DEV=o.dev||[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');store.putAll({dev:DEV,pin:undefined,lost:undefined});
   if(o.view)Object.assign(V,o.view);
   /* 接続リンクで開いたとき。まだつないでいない端末だけ、そのままつなぐ */
-  PIN=o.pin||null;
-  let l=linkIn(location.hash);const app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;let ask='';
-  /* 暗証番号を忘れて消した端末では、アイコンに残った古いリンクだけでは開かない */
-  if(l&&!N.api&&o.lost&&await keyDig(l.key)===o.lost){l=null;ask='接続リンクを貼り直してください'}
+  const l=linkIn(location.hash),app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;let ask='';
   if(l&&N.api&&idOf(N.api)===l.id){if(l.key!==N.seen){if(l.key!==N.key){N.prev=N.key;N.key=l.key}N.seen=l.key}}
   else if(l&&!N.api&&!S.jobs.length)N={api:apiOf(l.id),key:l.key,db:'',rev:0,seen:l.key};
   else if(l)ask=N.api?'この端末は、もう別の保存先につながっています':'接続リンクを貼り直してください';
+  if(l&&!touch.matches)history.replaceState(null,'',location.pathname);
   if(l&&!ask)store.put('net',N);
   if(!jobOf(V.cur))V.cur='';if(!V.cur&&matchMedia('(min-width:840px)').matches)V.cur=live(S.jobs)[0]?.id||'';
-  await enter();if(stopped)return;booted=true;
+  if(N.stop)gate('stop');
+  /* iPhoneのSafariで初めて開いたとき。許可を求める前に、ホーム画面への追加をすすめる */
+  else if(N.api&&!N.db&&isApple()&&!isApp()){gate('home');await new Promise(ok=>gateDone=ok);if(stopped)return}
   reveal();draw();badge();
   if(o.draft&&forms[o.draft.kind]){D=o.draft;drawForm();$('#dlg').showModal();$('#dlg').focus();toast('書きかけの内容を戻しました')}
   else if(!N.api)openNet(ask);
   if(N.api){
     if(ask)toast(ask);const first=!N.db;await sync();
-    if(first){if(err)openNet();else if(!D){if(!V.cur&&matchMedia('(min-width:840px)').matches){V.cur=live(S.jobs)[0]?.id||'';reveal();draw()}if(touch.matches&&!app)openNet()}}
+    if(first){if(gateOn){}else if(err)openNet();else if(!D){if(!V.cur&&matchMedia('(min-width:840px)').matches){V.cur=live(S.jobs)[0]?.id||'';reveal();draw()}if(touch.matches&&!app)openNet()}}
   }
 })();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
