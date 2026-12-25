@@ -88,7 +88,12 @@ h2 .cell .t{font-size:17px}
 .grp.on .cell{border-top-width:0;border-radius:0}
 .grp.on h2 .cell{border-top-width:1px;border-radius:10px 10px 0 0;background:var(--head)}
 .grp.on h2 svg{rotate:180deg}
-.grp.on>.row:last-child .cell{border-radius:0 0 10px 10px}
+.grp.on>.row:last-child .cell,.sg .row:last-child .cell{border-radius:0 0 10px 10px}
+/* 客先を開いた中：納入先ごとに1枚ずつ離し、その下に仕事を並べる */
+.grp.on.by h2 .cell{border-radius:10px}
+.sg{margin-top:6px}
+.sg h3{display:flex;justify-content:space-between;gap:12px;margin-left:var(--gut);padding:10px 14px 2px 20px;background:var(--paper);border:1px solid var(--rim);border-bottom:0;border-radius:10px 10px 0 0;font-size:14px;font-weight:700;line-height:1.4;color:var(--sub)}
+.sg h3 span{flex:none;font-weight:400}
 .t{font-weight:700;line-height:1.4;word-break:auto-phrase}
 .k{grid-column:2;grid-row:1/3;line-height:1.4;text-align:right;white-space:nowrap}
 .k small{display:block;margin-top:3px}
@@ -676,12 +681,14 @@ function drawList(){
   const date=(d,near,t)=>`<span class="k ${near?'near':''}">${fmt(d)}${t?`<small>${t}</small>`:''}</span>`;
   const row=j=>{
     const done=j.status==='完了',d=upd?ymd(new Date(last(j))):V.by==='work'?j.work:j.due,n=d?left(d):0,near=d&&!done&&!upd&&n<=7;
-    const name=by||V.by==='name'?j.name:j.client,where=[by?'':V.by==='name'?j.client:j.name,by==='client'||!by&&q&&norm(j.site).includes(q)?j.site:''].filter(Boolean).join(' ／ ');
+    const name=by||V.by==='name'?j.name:j.client,where=[by?'':V.by==='name'?j.client:j.name,!by&&q&&norm(j.site).includes(q)?j.site:''].filter(Boolean).join(' ／ ');
     const found=q?words(j).flatMap(w=>w.split('\n')).find(w=>norm(w).includes(q)):V.flag?memos(j.id).find(m=>has(m,V.flag))?.text.split('\n').filter(x=>x.trim()).slice(0,2).join(' '):'';
     return `<button class="row" data-job="${esc(j.id)}" aria-current="${j.id===V.cur}">${tabs([j])}<span class="cell"><span class="t">${esc(name)}</span>${date(d,near,!d||done&&!upd?'':upd?ago(-n):rest(n))}<span class="p">${j.status==='進行中'?'':`<span class="st">${esc(j.status)}</span>`}${esc(where)}</span>${found?`<span class="n">${esc(found)}</span>`:''}</span></button>`};
-  const group=([k,a])=>{
+  /* 客先の中は納入先ごとに分ける（納入先なしは最後。どの仕事にも納入先がなければ分けない）。仕事の順は納期の近い順のまま */
+  const sites=a=>[...new Set(a.map(j=>j.site||''))].sort((x,y)=>!x-!y||x.localeCompare(y,'ja',{numeric:true})).map(s=>{const b=a.filter(j=>(j.site||'')===s);return `<div class="sg"><h3>${esc(s||'納入先なし')}<span>${b.length}件</span></h3>${b.map(row).join('')}</div>`}).join('');
+  const group=([k,a])=>{const div=by==='client'&&a.some(j=>j.site);
     const open=auto?!shutG.has(k):V.op===k,due=a.filter(j=>j.due&&j.status!=='完了').map(j=>j.due).sort()[0],n=due?left(due):0;
-    return `<section class="grp ${open?'on':''} ${a.some(j=>j.id===V.cur)?'cur':''}"><h2><button class="row" data-grp="${esc(k)}" aria-expanded="${open}">${open?'':tabs(a)}<span class="cell"><span class="t">${esc(by==='site'?a[0].site||'納入先なし':a[0].client)}</span>${open||!due?'':date(due,n<=7,rest(n))}<span class="p">${by==='site'?esc(a[0].client)+'・':''}仕事 ${a.length}件</span>${DOWN}</span></button></h2>${open?a.map(row).join(''):''}</section>`};
+    return `<section class="grp ${open?'on':''} ${div?'by':''} ${a.some(j=>j.id===V.cur)?'cur':''}"><h2><button class="row" data-grp="${esc(k)}" aria-expanded="${open}">${open?'':tabs(a)}<span class="cell"><span class="t">${esc(by==='site'?a[0].site||'納入先なし':a[0].client)}</span>${open||!due?'':date(due,n<=7,rest(n))}<span class="p">${by==='site'?esc(a[0].client)+'・':''}仕事 ${a.length}件</span>${DOWN}</span></button></h2>${open?div?sites(a):a.map(row).join(''):''}</section>`};
   $('#rows').innerHTML=hit.length?`<p class="cap"><span>${by?`${by==='client'?'客先':'納入先'} ${G.length}件・`:''}仕事 ${hit.length}件</span><span>${upd?'最後に書いた日':V.by==='work'?'現地作業日':by?'近い納期':'納期'}</span></p>`+(by?G.map(group):hit.map(j=>`<div class="grp">${row(j)}</div>`)).join('')
     :all.length?'<div class="empty"><p>条件に合う仕事がありません</p><button id="clear">絞り込みを解除</button></div>':'<div class="empty"><p>「仕事を追加」から最初の仕事を登録してください</p></div>';
 }
