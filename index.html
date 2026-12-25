@@ -88,13 +88,17 @@ h2 .cell .t{font-size:17px}
 .grp.on .cell{border-top-width:0;border-radius:0}
 .grp.on h2 .cell{border-top-width:1px;border-radius:10px 10px 0 0;background:var(--head)}
 .grp.on h2 svg{rotate:180deg}
-.grp.on>.row:last-child .cell,.sg .row:last-child .cell{border-radius:0 0 10px 10px}
-/* 客先を開いた中：四角は1つのまま、納入先を帯で分け、仕事は一段下げる */
-.sg:not(:last-child) .row:last-child .cell{border-radius:0;border-bottom:0}
+.grp.on>.row:last-child .cell{border-radius:0 0 10px 10px}
+/* 客先を開いた中：四角は1つのまま、納入先を帯で分ける。帯を押すと、一段下げた仕事が開く */
 .grp.on.by h2 .cell{background:var(--paper);border-bottom:0}
-.sg h3{display:flex;justify-content:space-between;gap:12px;margin-left:var(--gut);padding:6px 14px 6px 20px;background:var(--head);border:1px solid var(--rim);font-size:14px;font-weight:700;line-height:1.5;color:var(--ink)}
-.sg h3 span{flex:none;font-weight:400;color:var(--sub)}
-.sg .cell{padding-left:34px}
+.grp.on .sg .cell{padding-left:34px;border-width:1px 1px 0}
+.grp.on .sg h3 .cell{grid-template-columns:minmax(0,1fr) auto 18px;align-content:center;min-height:44px;padding:8px 14px 8px 20px;background:var(--head)}
+.grp.on .sg:last-child>.row:last-child .cell,.grp.on .sg:last-child>h3:last-child .cell{border-bottom-width:1px;border-radius:0 0 10px 10px}
+.sg h3 .t{font-size:14px}
+.sg h3 .t small{margin-left:8px;font-weight:400;color:var(--sub)}
+.sg h3 .k{grid-row:1;align-self:center}
+.sg h3 svg{grid-column:3;grid-row:1;align-self:center;width:18px;height:18px;color:var(--sub)}
+.sg.on h3 svg{rotate:180deg}
 .t{font-weight:700;line-height:1.4;word-break:auto-phrase}
 .k{grid-column:2;grid-row:1/3;line-height:1.4;text-align:right;white-space:nowrap}
 .k small{display:block;margin-top:3px}
@@ -235,7 +239,7 @@ body.open{background:var(--desk)}
 #list,body.open #list{display:block;border-right:1px solid var(--rim)}
 #job,body.open #job{display:block}
 .lh{padding-top:16px}
-.row[aria-current=true] .cell,.grp.cur:not(.on) .cell{box-shadow:inset 0 0 0 2px var(--act)}
+.row[aria-current=true] .cell,.grp.cur:not(.on) .cell,.sg.cur:not(.on) .cell{box-shadow:inset 0 0 0 2px var(--act)}
 .row[aria-current=true] .cell{background:var(--soft)}
 .bar,.dock{display:none}
 .head{padding:20px 32px 16px;background:none;border:0}
@@ -624,7 +628,7 @@ const COL={赤:'#d93636',橙:'#e07b00',黄:'#c9a200',緑:'#2f9150',青:'#2f7fd1'
 /* フラグの見た目：色の帯だけの目印と、帯のついた付箋 */
 const tint=f=>`style="--f:${COL[f.color]||COL.赤}"`,mark=f=>`<i class="mk" ${tint(f)}></i>`,tab=f=>`<span class="tab" ${tint(f)}>${esc(f.name)}</span>`;
 const flags0=()=>[{id:'f1',name:'要確認',color:'赤'},{id:'f2',name:'回答待ち',color:'青'},{id:'f3',name:'対応済み',color:'緑'}];
-let S,V={q:'',by:'client',client:'',site:'',status:'open',flag:'',cur:'',w:{},ms:'new',mf:'',fold:false,op:'',gs:[]},menu=null,D=null,opened=new Set(),shutG=new Set(),allSpec=false,listY=0;
+let S,V={q:'',by:'client',client:'',site:'',status:'open',flag:'',cur:'',w:{},ms:'new',mf:'',fold:false,op:'',so:{},gs:[]},menu=null,D=null,opened=new Set(),shutG=new Set(),allSpec=false,listY=0;
 const saveV=()=>store.put('view',V);
 const live=a=>a.filter(x=>!x.del);
 const byNew=(a,b)=>b.date.localeCompare(a.date)||b.at-a.at;
@@ -649,7 +653,8 @@ const yomi=c=>hira(S.kana[c]||c).replace(/^(株式会社|有限会社|合同会�
 const byYomi=(a,b)=>yomi(a).localeCompare(yomi(b),'ja');
 const clients=()=>uniq(live(S.jobs).map(j=>j.client)).sort(byYomi);
 const keyOf=j=>V.by==='site'?j.site+'\n'+j.client:j.client;
-const reveal=()=>{const j=jobOf(V.cur);V.op=j?keyOf(j):''};
+const siteKey=j=>j.client+'\n'+(j.site||'');
+const reveal=()=>{const j=jobOf(V.cur);V.op=j?keyOf(j):'';if(j)V.so={...V.so,[siteKey(j)]:true}};
 const filtering=()=>!!(norm(V.q)||V.client||V.site||V.flag);
 const refilter=()=>{shutG.clear();saveV();drawList()};
 
@@ -685,20 +690,23 @@ function drawList(){
     const name=by||V.by==='name'?j.name:j.client,where=[by?'':V.by==='name'?j.client:j.name,!by&&q&&norm(j.site).includes(q)?j.site:''].filter(Boolean).join(' ／ ');
     const found=q?words(j).flatMap(w=>w.split('\n')).find(w=>norm(w).includes(q)):V.flag?memos(j.id).find(m=>has(m,V.flag))?.text.split('\n').filter(x=>x.trim()).slice(0,2).join(' '):'';
     return `<button class="row" data-job="${esc(j.id)}" aria-current="${j.id===V.cur}">${tabs([j])}<span class="cell"><span class="t">${esc(name)}</span>${date(d,near,!d||done&&!upd?'':upd?ago(-n):rest(n))}<span class="p">${j.status==='進行中'?'':`<span class="st">${esc(j.status)}</span>`}${esc(where)}</span>${found?`<span class="n">${esc(found)}</span>`:''}</span></button>`};
-  /* 客先の中は納入先ごとに分ける（納入先なしは最後。どの仕事にも納入先がなければ分けない）。仕事の順は納期の近い順のまま */
-  const sites=a=>[...new Set(a.map(j=>j.site||''))].sort((x,y)=>!x-!y||x.localeCompare(y,'ja',{numeric:true})).map(s=>{const b=a.filter(j=>(j.site||'')===s);return `<div class="sg"><h3>${esc(s||'納入先なし')}<span>${b.length}件</span></h3>${b.map(row).join('')}</div>`}).join('');
+  const soon=a=>{const d=a.filter(j=>j.due&&j.status!=='完了').map(j=>j.due).sort()[0],n=d?left(d):0;return d?date(d,n<=7,rest(n)):''};
+  /* 客先の中は納入先ごとに分ける（納入先なしは最後。どの仕事にも納入先がなければ分けない）。仕事は帯を押すまで隠す。納入先が1つだけなら最初から見せる */
+  const sites=a=>[...new Set(a.map(j=>j.site||''))].sort((x,y)=>!x-!y||x.localeCompare(y,'ja',{numeric:true})).map((s,_,all)=>{
+    const b=a.filter(j=>(j.site||'')===s),k=siteKey(b[0]),o=auto?!shutG.has(k):V.so?.[k]??all.length===1;
+    return `<div class="sg ${o?'on':''} ${b.some(j=>j.id===V.cur)?'cur':''}"><h3><button class="row" data-grp="${esc(k)}" aria-expanded="${o}">${o?'':tabs(b)}<span class="cell"><span class="t">${esc(s||'納入先なし')}<small>${b.length}件</small></span>${o?'':soon(b)}${DOWN}</span></button></h3>${o?b.map(row).join(''):''}</div>`}).join('');
   const group=([k,a])=>{const div=by==='client'&&a.some(j=>j.site);
-    const open=auto?!shutG.has(k):V.op===k,due=a.filter(j=>j.due&&j.status!=='完了').map(j=>j.due).sort()[0],n=due?left(due):0;
-    return `<section class="grp ${open?'on':''} ${div?'by':''} ${a.some(j=>j.id===V.cur)?'cur':''}"><h2><button class="row" data-grp="${esc(k)}" aria-expanded="${open}">${open?'':tabs(a)}<span class="cell"><span class="t">${esc(by==='site'?a[0].site||'納入先なし':a[0].client)}</span>${open||!due?'':date(due,n<=7,rest(n))}<span class="p">${by==='site'?esc(a[0].client)+'・':''}仕事 ${a.length}件</span>${DOWN}</span></button></h2>${open?div?sites(a):a.map(row).join(''):''}</section>`};
+    const open=auto?!shutG.has(k):V.op===k;
+    return `<section class="grp ${open?'on':''} ${div?'by':''} ${a.some(j=>j.id===V.cur)?'cur':''}"><h2><button class="row" data-grp="${esc(k)}" aria-expanded="${open}">${open?'':tabs(a)}<span class="cell"><span class="t">${esc(by==='site'?a[0].site||'納入先なし':a[0].client)}</span>${open?'':soon(a)}<span class="p">${by==='site'?esc(a[0].client)+'・':''}仕事 ${a.length}件</span>${DOWN}</span></button></h2>${open?div?sites(a):a.map(row).join(''):''}</section>`};
   $('#rows').innerHTML=hit.length?`<p class="cap"><span>${by?`${by==='client'?'客先':'納入先'} ${G.length}件・`:''}仕事 ${hit.length}件</span><span>${upd?'最後に書いた日':V.by==='work'?'現地作業日':by?'近い納期':'納期'}</span></p>`+(by?G.map(group):hit.map(j=>`<div class="grp">${row(j)}</div>`)).join('')
     :all.length?'<div class="empty"><p>条件に合う仕事がありません</p><button id="clear">絞り込みを解除</button></div>':'<div class="empty"><p>「仕事を追加」から最初の仕事を登録してください</p></div>';
 }
-/* 客先を開く・閉じる。開くのは1つだけにして、一覧を短く保つ。押した行は画面の同じ位置に残す */
+/* 客先・納入先を開く・閉じる。開く客先は1つだけにして、一覧を短く保つ（納入先はいくつでも開ける）。押した行は画面の同じ位置に残す */
 function toggle(k,b){
   const l=$('#list'),at=()=>$$('[data-grp]').find(e=>e.dataset.grp===k),y=b.getBoundingClientRect().top;
-  if(filtering())shutG.delete(k)||shutG.add(k);else V.op=V.op===k?'':k;
+  if(filtering())shutG.delete(k)||shutG.add(k);else if(b.closest('.sg'))V.so={...V.so,[k]:b.getAttribute('aria-expanded')!=='true'};else V.op=V.op===k?'':k;
   saveV();drawList();l.scrollTop+=at().getBoundingClientRect().top-y;at().focus({preventScroll:true});
-  const g=at().closest('.grp').getBoundingClientRect(),v=l.getBoundingClientRect(),over=g.bottom+10-v.bottom;
+  const g=at().closest('.sg,.grp').getBoundingClientRect(),v=l.getBoundingClientRect(),over=g.bottom+10-v.bottom;
   if(over>0)l.scrollTop+=Math.min(over,g.top-v.top-8);
 }
 
