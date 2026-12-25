@@ -89,13 +89,22 @@ h2 .cell .t{font-size:17px}
 .grp.on h2 .cell{border-top-width:1px;border-radius:10px 10px 0 0;background:var(--head)}
 .grp.on h2 svg{rotate:180deg}
 .grp.on>.row:last-child .cell{border-radius:0 0 10px 10px}
-/* 客先を開いた中：四角は1つのまま、納入先を帯で分ける。帯を押すと、一段下げた仕事が開く */
+/* 客先を開いた中：四角は1つのまま、階段のように14pxずつ右へ下げる。下の段の左端は、上の段の文字の頭にそろえる（客先の文字20→納入先の帯20・文字34→仕事の線34・文字48） */
 .grp.on.by h2 .cell{background:var(--paper);border-bottom:0}
-.grp.on .sg .cell{padding-left:34px;border-width:1px 1px 0}
-.grp.on .sg h3 .cell{grid-template-columns:minmax(0,1fr) auto 18px;align-content:center;min-height:44px;padding:8px 14px 8px 20px;background:var(--head)}
+.grp.on .sg .cell{position:relative;isolation:isolate;padding-left:48px;border-width:0 1px}
+.sg .cell::before{content:'';position:absolute;z-index:-1;inset:0 0 0 34px;border-left:2px solid var(--rim)}
+.sg .row+.row .cell::after{content:'';position:absolute;top:0;left:48px;right:0;border-top:1px solid var(--line)}
+.grp.on .sg h3 .cell{grid-template-columns:minmax(0,1fr) auto 18px;align-content:center;min-height:50px;padding:9px 14px 9px 34px}
+.sg h3 .cell::before{inset:3px 6px 3px 20px;border:0;border-radius:8px;background:var(--head)}
 .grp.on .sg:last-child>.row:last-child .cell,.grp.on .sg:last-child>h3:last-child .cell{border-bottom-width:1px;border-radius:0 0 10px 10px}
-.sg h3 .t{font-size:14px}
-.sg h3 .t small{margin-left:8px;font-weight:400;color:var(--sub)}
+.sg .row[aria-current=true] .cell,.sg.cur:not(.on) .cell{background:var(--paper);box-shadow:none}
+.sg .row[aria-current=true] .cell::before{right:6px;background:var(--soft);border:2px solid var(--act);border-radius:8px}
+.sg.cur:not(.on) .cell::before{box-shadow:inset 0 0 0 2px var(--act)}
+.sg:last-child>.row:last-child .cell::before{bottom:10px}
+.sg .row:focus-visible .cell{outline:0}
+.sg .row:focus-visible .cell::before{outline:3px solid var(--act);outline-offset:1px;border-radius:8px}
+.sg h3 .t{align-self:center;font-size:14px}
+.sg h3 .t small{display:inline-block;margin-right:8px;font-weight:400;color:var(--sub)}
 .sg h3 .k{grid-row:1;align-self:center}
 .sg h3 svg{grid-column:3;grid-row:1;align-self:center;width:18px;height:18px;color:var(--sub)}
 .sg.on h3 svg{rotate:180deg}
@@ -214,7 +223,7 @@ summary{min-height:44px;padding:10px 0;color:var(--act);font-weight:700;cursor:p
 .frow button{padding:0}
 .fnew{display:flex;gap:8px;margin:24px 0 16px}
 .fnew button{flex:none}
-#fd .fh button,#nd .fh button{display:inline-flex}
+#fd .fh button,#nd .fh button,#sd .fh button{display:inline-flex}
 #view{width:auto;background:#000}
 #view img{display:block;max-width:100%;max-height:85dvh;margin:auto}
 #view button{width:100%;border-radius:0}
@@ -230,7 +239,7 @@ dialog:not(#view){width:100%;height:100%;border-radius:0}
 .fb{padding:16px 16px 8px}
 .ff{padding:0 16px calc(env(safe-area-inset-bottom) + 24px)}
 .ff>:not(.del){display:none}
-#fd .fh h2,#nd .fh h2{text-align:left;padding-left:8px}
+#fd .fh h2,#nd .fh h2,#sd .fh h2{text-align:left;padding-left:8px}
 }
 /* 横840px以上：一覧と中身を並べる */
 @media(min-width:840px){
@@ -239,7 +248,7 @@ body.open{background:var(--desk)}
 #list,body.open #list{display:block;border-right:1px solid var(--rim)}
 #job,body.open #job{display:block}
 .lh{padding-top:16px}
-.row[aria-current=true] .cell,.grp.cur:not(.on) .cell,.sg.cur:not(.on) .cell{box-shadow:inset 0 0 0 2px var(--act)}
+.row[aria-current=true] .cell,.grp.cur:not(.on) .cell{box-shadow:inset 0 0 0 2px var(--act)}
 .row[aria-current=true] .cell{background:var(--soft)}
 .bar,.dock{display:none}
 .head{padding:20px 32px 16px;background:none;border:0}
@@ -295,7 +304,15 @@ body.open{background:var(--desk)}
 #syncb.del{color:var(--ng);font-weight:700}
 #newjob{white-space:nowrap}
 .pics small{font-size:14px;font-weight:400}
-#nb{padding-bottom:32px}
+#nb,#sb{padding-bottom:32px}
+.meta .by{font-size:14px;color:var(--sub)}
+.shr{margin-top:8px}
+.shr svg{width:16px;height:16px}
+.sub+.per{margin-top:12px}
+.per{padding:12px 0;border-top:1px solid var(--line)}
+.per b{display:block;margin-bottom:8px}
+.per .chips{gap:8px}
+#sb .pri{margin-top:16px}
 #nb h3{margin:28px 0 6px}
 #nb .f:first-child{margin-top:16px}
 #nb .err{color:var(--ng);font-weight:700}
@@ -328,6 +345,7 @@ body.open{background:var(--desk)}
 <dialog id="view" aria-label="写真"><img alt="添付した写真"><button>閉じる</button></dialog>
 <dialog id="fd" class="scroll" aria-labelledby="fdt" tabindex="-1"><div class="fh"><h2 id="fdt">フラグを決める</h2><button class="tx" id="fdclose">閉じる</button></div><div class="fb"><p class="sub">上にあるフラグほど、フラグ順で先に並びます。</p><div id="frows"></div><form class="fnew" id="fnew"><input id="fname" autocomplete="off" placeholder="新しいフラグの名前" aria-label="新しいフラグの名前"><button>追加</button></form></div></dialog>
 <dialog id="nd" class="scroll" aria-labelledby="ndt" tabindex="-1"><div class="fh"><h2 id="ndt">保存と共有</h2><button class="tx" id="ndclose">閉じる</button></div><div class="fb" id="nb"></div></dialog>
+<dialog id="sd" class="scroll" aria-labelledby="sdt" tabindex="-1"><div class="fh"><h2 id="sdt">仕事の共有</h2><button class="tx" id="sdclose">閉じる</button></div><div class="fb" id="sb"></div></dialog>
 <input type="file" id="nfile" accept=".json,application/json" hidden>
 <input type="file" id="pf" accept="image/*" multiple hidden>
 <div id="toast" role="status" hidden></div>
@@ -367,13 +385,14 @@ const KIND={job:'jobs',item:'items',change:'changes',memo:'memos'};
 const canon=x=>JSON.stringify(x,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1)):v);
 function table(s){
   const m=new Map();for(const k in KIND)s[KIND[k]].forEach(x=>m.set(k+':'+x.id,x));
-  if(s.flags)m.set('flags',s.flags);for(const c in s.kana)m.set('kana:'+c,s.kana[c]);return m;
+  if(s.flags)m.set('flags',s.flags);for(const c in s.kana)m.set('kana:'+c,s.kana[c]);for(const i in s.mf||{})m.set('mf:'+i,s.mf[i]);return m;
 }
 /* 1件を置き換える。書いている途中の画面が同じものを指しているので、入れ物は変えずに中身だけ入れ替える */
 function setRec(k,v){
   const i=k.indexOf(':'),kind=i<0?k:k.slice(0,i),id=k.slice(i+1);
   if(kind==='flags')S.flags=v;
   else if(kind==='kana')v?S.kana[id]=v:delete S.kana[id];
+  else if(kind==='mf')S.mf[id]=v;
   else if(KIND[kind]){const a=S[KIND[kind]],o=a.find(x=>x.id===id);if(o){for(const f in o)if(!(f in v))delete o[f];Object.assign(o,v)}else a.push(v)}
 }
 /* 前の状態との違いだけを覚え、元に戻すときはそこだけ戻す（ほかの端末から届いた分は消さない） */
@@ -381,7 +400,7 @@ function undoer(before){
   const a=table(JSON.parse(before)),b=table(S),back=[];
   for(const [k,v] of b)if(!a.has(k)||canon(a.get(k))!==canon(v))back.push([k,a.get(k)]);
   for(const [k,v] of a)if(!b.has(k))back.push([k,v]);
-  return ()=>back.forEach(([k,v])=>v!==undefined?setRec(k,v):k.startsWith('kana:')?setRec(k,''):/^(job|memo|change):/.test(k)&&setRec(k,{...table(S).get(k),del:Date.now()}));
+  return ()=>back.forEach(([k,v])=>v!==undefined?setRec(k,v):k.startsWith('kana:')?setRec(k,''):k.startsWith('mf:')?setRec(k,[]):/^(job|memo|change):/.test(k)&&setRec(k,{...table(S).get(k),del:Date.now()}));
 }
 
 /* つなぎ先 N、最後にそろえた中身 B（鍵→番号rと中身j）、まだ送っていない写真 PQ */
@@ -397,7 +416,7 @@ const waiting=()=>{const p=picsIn();return dirty().length+PQ.filter(x=>p.has(x))
 
 async function call(action,o={}){
   let r,j;
-  try{r=await fetch(N.api,{method:'POST',body:JSON.stringify({action,key:N.key,...o}),signal:AbortSignal.timeout?.(90000)})}catch(e){throw Object.assign(Error('いまGoogleにつながりません'),{code:'off'})}
+  try{r=await fetch(N.api,{method:'POST',body:JSON.stringify({action,key:N.key,me:N.me,...o}),signal:AbortSignal.timeout?.(90000)})}catch(e){throw Object.assign(Error('いまGoogleにつながりません'),{code:'off'})}
   try{j=await r.json()}catch(e){throw Object.assign(Error('Googleから正しい返事がありません。URLが違うか、Googleが混み合っています'),{code:'bad'})}
   if(!j.ok)throw Object.assign(Error(j.error||'Google側でエラーが起きました'),{code:j.code});
   return j;
@@ -408,6 +427,7 @@ function merge(k,base,mine,theirs){
   const kind=k.split(':')[0],same=(a,b)=>canon(a)===canon(b);
   const both=(b,m,t)=>[...t.filter(x=>m.some(y=>same(x,y))||!b.some(y=>same(x,y))),...m.filter(x=>!t.some(y=>same(x,y))&&!b.some(y=>same(x,y)))];
   if(kind==='kana')return mine;
+  if(kind==='mf')return both(base||[],mine,theirs);
   if(kind==='flags'){if(!base)return canon(mine)===canon(flags0())?theirs:[...theirs,...mine.filter(x=>!theirs.some(y=>y.id===x.id))];const b=base,has=(a,x)=>a.some(y=>y.id===x.id);return [...mine.filter(x=>has(theirs,x)||!has(b,x)).map(x=>{const o=b.find(y=>y.id===x.id);return o&&same(o,x)?theirs.find(y=>y.id===x.id):x}),...theirs.filter(x=>!has(mine,x)&&!has(b,x))]}
   const b=base||{},out={},ch=(a)=>Object.keys({...b,...a}).some(f=>f!=='up'&&f!=='del'&&!same(b[f],a[f]));
   for(const f of new Set([...Object.keys(theirs),...Object.keys(mine)])){
@@ -429,6 +449,7 @@ function merge(k,base,mine,theirs){
 function joinItems(){
   const seen=new Map();
   for(const i of [...S.items].sort((a,b)=>a.id<b.id?-1:1)){
+    if(perm(i.job)==='r')continue;
     const cs=S.changes.filter(c=>c.item===i.id);if(!cs.some(c=>!c.del))continue;
     const k=i.job+'\n'+norm(i.label),to=seen.get(k);if(to)cs.forEach(c=>c.item=to);else seen.set(k,i.id);
   }
@@ -439,7 +460,50 @@ function receive(x,t){
     setRec(x.k,mine===undefined||mine===b?v:merge(x.k,b===undefined?undefined:JSON.parse(b),JSON.parse(mine),v));
     if(ed&&x.k==='memo:'+ed.m.id&&ed.t.value!==ed.m.text){ed.t.value=ed.was=ed.m.text;fit(ed.t)}
   }
-  B[x.k]={r:x.r,j:x.j};
+  B[x.k]={r:x.r,j:x.j,w:x.w};
+}
+
+/* 共有。N.me＝自分の番号、N.people＝使う人、N.in＝共有された仕事（o 持ち主・p できること・y 客先のふりがな）、N.out＝自分が共有した仕事 */
+const ADMIN='u0';
+const perm=job=>N.in?.[job]?.p||'o',ro=job=>perm(job)==='r',theirs=job=>!!N.in?.[job];
+const who=id=>N.people?.find(u=>u.id===id)?.name||(id===ADMIN?'管理する人':'ほかの人');
+const writer=k=>{const w=B[k]?.w;return w&&w!==N.me?who(w):''};
+const dropRec=k=>{const i=k.indexOf(':'),a=KIND[k.slice(0,i)];if(a)S[a]=S[a].filter(x=>x.id!==k.slice(i+1));else if(k.startsWith('mf:'))delete S.mf[k.slice(3)];delete B[k]};
+const jobIn=k=>{const i=k.indexOf(':'),x=(S[KIND[k.slice(0,i)]]||[]).find(x=>x.id===k.slice(i+1));return !x?'':k.startsWith('job:')?x.id:x.job||S.items.find(i=>i.id===x.item)?.job||''};
+/* 送れなくなった分（共有が終わった・見るだけに変わった）は、文だけを自分の仕事に写して残す */
+function rescue(keys){
+  const by=new Map();
+  for(const k of keys){
+    const job=jobIn(k),[kind]=k.split(':'),x=(S[KIND[kind]]||[]).find(x=>kind+':'+x.id===k);if(!x||x.del||!job)continue;
+    const a=by.get(job)||by.set(job,[]).get(job);
+    if(kind==='memo'&&(x.text.trim()||x.pics.length))a.push({date:x.date,text:x.text,pics:x.pics});
+    if(kind==='change')a.push({date:x.date,text:`${S.items.find(i=>i.id===x.item)?.label||'仕様'}：${x.value}${x.note?'\n'+x.note:''}`,pics:x.pics||[]});
+    if(kind==='job'&&B[k]){const o=JSON.parse(B[k].j),L={client:'客先',name:'仕事名',site:'納入先',due:'納期',work:'現地作業日',status:'状態'},c=Object.keys(L).filter(f=>o[f]!==x[f]);if(c.length)a.push({date:day(0),text:'仕事の情報：'+c.map(f=>L[f]+' '+x[f]).join('、'),pics:[]})}
+  }
+  let n=0;
+  for(const [job,a] of by)if(a.length){
+    const j=S.jobs.find(x=>x.id===job),id=uid();n+=a.length;
+    S.jobs.push({id,at:Date.now(),client:j?.client||'客先なし',name:(j?.name||'仕事')+'（共有に送れなかった分）',site:j?.site||'',due:'',work:'',status:'進行中'});
+    a.forEach((m,i)=>S.memos.push({id:uid(),job:id,flags:[],at:Date.now()+i,...m}));
+  }
+  if(n)toast(`共有の仕事に送れなかった${n}件を、「（共有に送れなかった分）」に残しました`);
+}
+/* 共有のようすを受け取る。見られなくなった仕事は、この端末からも消す */
+function access(r){
+  if(!r.people)return;
+  const was=N.in||{};
+  const lost=new Set(Object.keys(was).filter(j=>!r.in[j]));
+  if(r.no.length||lost.size){
+    const mine=dirty().map(o=>o.k).filter(k=>r.no.includes(k)||lost.has(jobIn(k)));rescue(mine);
+    for(const k of r.no)if(B[k])setRec(k,JSON.parse(B[k].j));else dropRec(k);
+    if(lost.size){
+      const it=new Set(S.items.filter(i=>lost.has(i.job)).map(i=>i.id)),mm=S.memos.filter(m=>lost.has(m.job)).map(m=>m.id),K=[...[...lost].map(j=>'job:'+j),...[...it].map(i=>'item:'+i),...S.changes.filter(c=>it.has(c.item)).map(c=>'change:'+c.id),...mm.map(i=>'memo:'+i)];
+      const gone=new Set(K.flatMap(k=>{const i=k.indexOf(':');return S[KIND[k.slice(0,i)]].find(x=>x.id===k.slice(i+1))?.pics||[]}));
+      K.forEach(dropRec);const use=picsIn(),all={};for(const id of gone)if(!use.has(id)){pics.delete(id);have.delete(id);all['p:'+id]=undefined}
+      store.putAll(all);lost.forEach(j=>delete V.w[j]);if(lost.has(V.cur))V.cur='';saveV();
+    }
+  }
+  Object.assign(N,{me:r.me,people:r.people,in:r.in,out:r.out});delete N.prev;
 }
 
 async function sync(){
@@ -451,22 +515,27 @@ async function sync(){
       again=false;
       const all=dirty().filter(o=>!bad.some(b=>b.k===o.k&&b.j===o.j)),out=[];let size=0;
       for(const o of all){if(out.length>=150||size>8e5)break;out.push(o);size+=o.j.length}
-      const to=N.api,r=await call('sync',{db:N.db,since:N.rev,recs:out});
+      const to=N.api,r=await call('sync',{db:N.db,since:N.rev,recs:out,full:N.people?0:1});
       if(!db||stopped||N.api!==to)return;
       if(r.reset){B={};N.db=r.db;N.rev=0;store.putAll({base:B,net:N});continue}
-      for(const o of out)if(o.k in r.done)B[o.k]={r:r.done[o.k],j:o.j};
+      for(const o of out)if(o.k in r.done)B[o.k]={r:r.done[o.k],j:o.j,w:B[o.k]?.w||N.me};
       bad=[...bad.filter(b=>all.every(o=>o.k!==b.k)),...out.filter(o=>r.bad.includes(o.k)).map(o=>({k:o.k,j:o.j}))];
+      const seen=canon([N.in,N.out,N.people]);access(r);if(seen!==canon([N.in,N.out,N.people])||r.no?.length)got=true;
       if(r.recs.length){const t=table(S);r.recs.forEach(x=>receive(x,t));joinItems();got=true}
       N.rev=r.rev;
       store.putAll({state:S,base:B,net:N});okAt=Date.now();
-      if(!again&&all.length<=out.length&&!r.recs.length)break;
+      if(!again&&all.length<=out.length&&!r.recs.length&&!r.no?.length)break;
     }
     if(got)redraw();
     badge();await sendPics();
-  }catch(e){err=e}
+  }catch(e){
+    err=e;
+    /* 開いたリンクが別の人のもの・使えないものだったら、前の接続に戻す */
+    if(N.prev&&(e.code==='other'||e.code==='auth')){N.key=N.prev;delete N.prev;store.put('net',N);again=true;toast(e.code==='other'?'別の人の接続リンクだったので、つなぎ替えませんでした':'使えない接続リンクだったので、つなぎ替えませんでした')}
+  }
   finally{
     syncing=false;const quiet=Date.now()-lastUse>3e5;
-    nextAt=Date.now()+(err?(err.code==='off'?2e4:6e4):again?500:quiet?12e4:3e4);
+    nextAt=Date.now()+(again?500:err?(err.code==='off'?2e4:6e4):quiet?12e4:3e4);
     badge();if(!err)fetchAhead();
   }
 }
@@ -599,12 +668,37 @@ function drawNet(say=''){
   const phone=touch.matches,app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
   $('#nb').innerHTML=(N.api?`<p id="nst" role="status">${esc(state()[1])}</p>${phone&&!app?'<div class="tip"><b>ホーム画面に置く</b><p>Safariの共有ボタンから「ホーム画面に追加」を押すと、アプリのように開けます。開いたときに接続を聞かれたら、下の「接続リンクをコピー」で写したものを貼ってください。</p></div>':''}
     <div class="acts2"><button id="nsync">今すぐそろえる</button><button id="nlink">接続リンクをコピー</button></div>
-    ${phone?'':`<h3>iPhoneで開く</h3>${showQr?`${qr(myLink())}<p class="sub">iPhoneのカメラで読み取り、Safariで開きます。このQRコードがあれば誰でもメモを見られるので、人に見せないでください。</p><button class="tx" id="nqr">QRコードを隠す</button>`:'<button id="nqr">QRコードを出す</button>'}`}`
+    ${phone?'':`<h3>自分のiPhoneで開く</h3>${showQr?`${qr(myLink())}<p class="sub">iPhoneのカメラで読み取り、Safariで開きます。このQRコードがあれば誰でもあなたのメモを見られるので、人に見せないでください。</p><button class="tx" id="nqr">QRコードを隠す</button>`:'<button id="nqr">QRコードを出す</button>'}`}`
   :`<p>${say?'':'Googleにつなぐと、PCとiPhoneで同じ内容になります。'}</p><form id="nf"><div class="f"><label for="nu">ウェブアプリのURL（または接続リンク）</label><input id="nu" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/…/exec"></div><div class="f"><label for="nk">合言葉</label><input id="nk" autocomplete="off" autocapitalize="off" spellcheck="false"><small>接続リンクを貼ったときは、書かなくてかまいません</small></div><p class="err" id="ne" role="alert">${esc(say)}</p><button class="pri" id="ngo">つなぐ</button></form>`)
-  +`<h3>控え</h3><p class="sub">すべての内容と写真を1つのファイルにします。iPhoneでは、保存先にiCloud Driveも選べます。</p><div class="acts2"><button id="nout">控えを保存</button><button id="nin">控えから取り込む</button></div>`
+  +(N.api?peopleHtml():'')+`<h3>控え</h3><p class="sub">すべての内容と写真を1つのファイルにします。iPhoneでは、保存先にiCloud Driveも選べます。</p><div class="acts2"><button id="nout">控えを保存</button><button id="nin">控えから取り込む</button></div>`
   +(N.api?`<h3>この端末をやめる</h3><p class="sub">この端末の中の内容と接続を消します。Googleの内容は消えません。${phone?'ホーム画面のアイコンも消してください。':''}</p><button class="del" id="nbye">この端末から消す</button>`:'');
 }
-const openNet=say=>{showQr=false;drawNet(say);const d=$('#nd');if(!d.open)d.showModal();d.focus()};
+/* 使う人。追加や停止は、管理する人（u0）だけができる */
+let inv=null;
+const linkOf=key=>location.origin+location.pathname+'#c='+idOf(N.api)+'.'+key;
+function peopleHtml(){
+  if(!N.people)return N.db?'<h3>ほかの人と使う</h3><p class="sub">Google側のプログラムを新しくすると使えます。</p>':'';
+  const adm=N.me===ADMIN,name=N.people.find(u=>u.id===N.me)?.name||'';
+  return `<h3>あなたの名前</h3><form id="pn" class="fnew" style="margin:8px 0"><input id="pname" value="${esc(name)}" maxlength="20" autocomplete="off" placeholder="例：山田" aria-label="あなたの名前"><button>保存</button></form>`
+  +(adm?`<h3>使う人</h3><p class="sub">人ごとに別の接続リンクを渡します。ほかの人に見えるのは、共有した仕事だけです。</p>${N.people.filter(u=>u.id!==ADMIN).map(u=>`<div class="per"><b>${esc(u.name)}${u.on?'':'（停止中）'}</b>${inv?.id===u.id?`${qr(linkOf(inv.key))}<p class="sub">${esc(u.name)}さん専用の接続です。開いた人は${esc(u.name)}さんのメモを見られるので、本人だけに渡してください。</p>`:''}<div class="acts2">${u.on?(inv?.id===u.id?`<button data-pcopy>リンクをコピー</button><button class="tx" data-phide>隠す</button><button class="tx" data-pop="rekey" data-pid="${esc(u.id)}">リンクを作り直す</button>`:`<button data-pop="link" data-pid="${esc(u.id)}">接続リンクを出す</button>`)+`<button class="tx del" data-pop="off" data-pid="${esc(u.id)}">止める</button>`:`<button data-pop="on" data-pid="${esc(u.id)}">また使えるようにする</button>`}</div></div>`).join('')}<form id="pa" class="fnew" style="margin:12px 0"><input id="padd" maxlength="20" autocomplete="off" placeholder="追加する人の名前" aria-label="追加する人の名前"><button>追加</button></form>`
+  :`<p class="sub">内容は${esc(who(ADMIN))}さんのGoogleに保存されます。この画面でほかの人に見えるのは共有した仕事だけですが、${esc(who(ADMIN))}さんは保存先の表を開くと、すべての内容を見られます。</p>`);
+}
+async function person(op,o={}){
+  try{const r=await call('person',{op,...o});if(r.key)inv={id:r.id,key:r.key};else if(op==='off')inv=null;await sync();drawNet();return true}catch(e){toast(e.message);return false}
+}
+/* 1つの仕事を、誰に・書けるか見るだけかを選んで共有する */
+let sh=null;
+function drawShare(){
+  const j=jobOf(sh.job),X=N.in?.[sh.job],P=(N.people||[]).filter(u=>u.id!==N.me&&(u.on||sh.to[u.id]));
+  $('#sb').innerHTML=`<p><b>${esc(j.name)}</b><br><span class="sub">${esc([j.client,j.site].filter(Boolean).join(' ／ '))}</span></p>`+(X?`<p>${esc(who(X.o))}さんの仕事です。あなたは${X.p==='w'?'書き足しと直しができます':'見るだけです'}。</p><p class="sub">抜けると、この仕事はあなたの画面から消えます。${esc(who(X.o))}さんの側には残ります。</p><div class="acts2"><button class="del" id="sleave">共有から抜ける</button></div>`
+  :P.length?`<p class="sub">選んだ人だけに見えます。フラグは人ごとなので、相手には見えません。</p>${P.map(u=>`<div class="per" role="group" aria-label="${esc(u.name)}"><b>${esc(u.name||who(u.id))}${u.on?'':'（停止中）'}</b><div class="chips">${[['','共有しない'],['r','見るだけ'],['w','書ける']].map(([v,t])=>`<button class="chip" data-sto="${esc(u.id)}" data-v="${v}" aria-pressed="${(sh.to[u.id]||'')===v}">${t}</button>`).join('')}</div></div>`).join('')}<button class="pri" id="sok">この内容に決める</button>`
+  :`<p>共有できる人が、まだいません。</p>${N.me===ADMIN?'<div class="acts2"><button class="pri" id="sadd">使う人を追加する</button></div>':`<p class="sub">${esc(who(ADMIN))}さんに、使う人の追加を頼んでください。</p>`}`);
+}
+async function sendShare(b,o,msg){
+  b.disabled=true;
+  try{await sync();if(err)throw err;await call('share',{job:sh.job,...o});await sync();$('#sd').close();draw();toast(msg)}catch(e){b.disabled=false;toast(e.code==='off'?'つながっているときに、もう一度押してください':e.message)}
+}
+const openNet=say=>{showQr=false;inv=null;drawNet(say);const d=$('#nd');if(!d.open)d.showModal();d.focus()};
 async function goConnect(){
   const u=$('#nu').value.trim(),l=linkIn(u),id=l?.id||idOf(u),key=l?.key||$('#nk').value.trim(),e=$('#ne'),b=$('#ngo');e.textContent='';
   if(!id)return e.textContent='URLが違うようです。「https://script.google.com/」で始まり「/exec」で終わるものを貼ってください。';
@@ -623,6 +717,7 @@ async function bye(b){
 /* 絵記号 */
 const ic=(d,w=2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const DOWN=ic('<path d="M6 9l6 6 6-6"/>',2.5),BACK=ic('<path d="M15 5l-7 7 7 7"/>',2.5),CROSS=ic('<path d="M7 7l10 10M17 7L7 17"/>',2.5),TICK=ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>',3);
+const SHARE=ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.6c1.9.9 3 2.8 3 5.4"/>');
 const GEAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="6" stroke-width="2.2"/><circle cx="12" cy="12" r="2" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke-width="3"/></svg>';
 const COL={赤:'#d93636',橙:'#e07b00',黄:'#c9a200',緑:'#2f9150',青:'#2f7fd1',紫:'#8e5bc4'};
 /* フラグの見た目：色の帯だけの目印と、帯のついた付箋 */
@@ -638,7 +733,9 @@ const hist=item=>live(S.changes).filter(c=>c.item===item).sort(byNew);
 const uniq2=a=>[...new Set(a)],grpOf=l=>l.includes('：')?l.split('：')[0]:'',shortOf=l=>l.slice(l.indexOf('：')+1);
 const specs=job=>S.items.filter(i=>i.job===job).map(i=>({...i,h:hist(i.id)})).filter(i=>i.h.length).sort((a,b)=>byNew(a.h[0],b.h[0]));
 const memos=job=>live(S.memos).filter(m=>m.job===job&&(m.text.trim()||m.pics.length||live(S.changes).some(c=>c.memo===m.id))).sort(byNew);
-const has=(m,f)=>(m?.flags||[]).includes(f);
+/* フラグは人ごと。共有された仕事のメモに付けた分は、自分用に分けて持つ */
+const fl=m=>!m?[]:theirs(m.job)?S.mf[m.id]||[]:m.flags||[],setFl=(m,a)=>{if(theirs(m.job))S.mf[m.id]=a;else{m.flags=a;m.up=Date.now()}};
+const has=(m,f)=>fl(m).includes(f);
 const rank=m=>{const i=S.flags.findIndex(f=>has(m,f.id));return i<0?99:i};
 const flagsOf=m=>S.flags.filter(f=>has(m,f.id));
 const counts=a=>S.flags.map(f=>[f,a.filter(m=>has(m,f.id)).length]).filter(x=>x[1]);
@@ -649,7 +746,8 @@ const thumbs=a=>'<div class="pics">'+(a||[]).map(p=>`<button type="button" data-
 
 /* 客先はふりがなの順に並べる。「株式会社」などは飛ばす */
 const hira=s=>String(s||'').normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
-const yomi=c=>hira(S.kana[c]||c).replace(/^(株式会社|有限会社|合同会社|\([株有同]\)|(かぶしき|ゆうげん|ごうどう)[がか]いしゃ)\s*/,'');
+const kanaOf=c=>S.kana[c]||Object.entries(N.in||{}).find(([j,x])=>x.y&&jobOf(j)?.client===c)?.[1].y||'';
+const yomi=c=>hira(kanaOf(c)||c).replace(/^(株式会社|有限会社|合同会社|\([株有同]\)|(かぶしき|ゆうげん|ごうどう)[がか]いしゃ)\s*/,'');
 const byYomi=(a,b)=>yomi(a).localeCompare(yomi(b),'ja');
 const clients=()=>uniq(live(S.jobs).map(j=>j.client)).sort(byYomi);
 const keyOf=j=>V.by==='site'?j.site+'\n'+j.client:j.client;
@@ -672,7 +770,7 @@ function drawList(){
   $('#act').innerHTML=on.map(([k,t])=>`<button class="chip on" data-unf="${k}" aria-label="${esc(t)}をやめる">${esc(t)}${CROSS}</button>`).join('');
   $('#filb').textContent='絞り込み'+(on.length?' '+on.length:'');
   const q=norm(V.q);
-  const hit=all.filter(j=>(!V.client||j.client===V.client)&&(!V.site||j.site===V.site)&&(!V.status||(V.status==='open'?j.status!=='完了':j.status===V.status))&&(!V.flag||memos(j.id).some(m=>has(m,V.flag)))&&(!q||norm(j.name+j.client+j.site+(S.kana[j.client]||'')).includes(q)||words(j).some(w=>norm(w).includes(q))));
+  const hit=all.filter(j=>(!V.client||j.client===V.client)&&(!V.site||j.site===V.site)&&(!V.status||(V.status==='open'?j.status!=='完了':j.status===V.status))&&(!V.flag||memos(j.id).some(m=>has(m,V.flag)))&&(!q||norm(j.name+j.client+j.site+kanaOf(j.client)).includes(q)||words(j).some(w=>norm(w).includes(q))));
   const nm=(a,b)=>a.name.localeCompare(b.name,'ja'),top=j=>Math.min(99,...memos(j.id).map(rank)),dt=k=>(a,b)=>(a[k]||'9').localeCompare(b[k]||'9')||nm(a,b);
   hit.sort({work:dt('work'),name:nm,upd:(a,b)=>last(b)-last(a),flag:(a,b)=>top(a)-top(b)||dt('due')(a,b)}[V.by]||dt('due'));
   const by=V.by==='client'||V.by==='site'?V.by:'',upd=V.by==='upd',auto=filtering(),groups=new Map();
@@ -689,12 +787,12 @@ function drawList(){
     const done=j.status==='完了',d=upd?ymd(new Date(last(j))):V.by==='work'?j.work:j.due,n=d?left(d):0,near=d&&!done&&!upd&&n<=7;
     const name=by||V.by==='name'?j.name:j.client,where=[by?'':V.by==='name'?j.client:j.name,!by&&q&&norm(j.site).includes(q)?j.site:''].filter(Boolean).join(' ／ ');
     const found=q?words(j).flatMap(w=>w.split('\n')).find(w=>norm(w).includes(q)):V.flag?memos(j.id).find(m=>has(m,V.flag))?.text.split('\n').filter(x=>x.trim()).slice(0,2).join(' '):'';
-    return `<button class="row" data-job="${esc(j.id)}" aria-current="${j.id===V.cur}">${tabs([j])}<span class="cell"><span class="t">${esc(name)}</span>${date(d,near,!d||done&&!upd?'':upd?ago(-n):rest(n))}<span class="p">${j.status==='進行中'?'':`<span class="st">${esc(j.status)}</span>`}${esc(where)}</span>${found?`<span class="n">${esc(found)}</span>`:''}</span></button>`};
+    return `<button class="row" data-job="${esc(j.id)}" aria-current="${j.id===V.cur}">${tabs([j])}<span class="cell"><span class="t">${esc(name)}</span>${date(d,near,!d||done&&!upd?'':upd?ago(-n):rest(n))}<span class="p">${theirs(j.id)?`<span class="st">${esc(who(N.in[j.id].o))}さんから</span>`:N.out?.[j.id]?'<span class="st">共有中</span>':''}${j.status==='進行中'?'':`<span class="st">${esc(j.status)}</span>`}${esc(where)}</span>${found?`<span class="n">${esc(found)}</span>`:''}</span></button>`};
   const soon=a=>{const d=a.filter(j=>j.due&&j.status!=='完了').map(j=>j.due).sort()[0],n=d?left(d):0;return d?date(d,n<=7,rest(n)):''};
   /* 客先の中は納入先ごとに分ける（納入先なしは最後。どの仕事にも納入先がなければ分けない）。仕事は帯を押すまで隠す。納入先が1つだけなら最初から見せる */
   const sites=a=>[...new Set(a.map(j=>j.site||''))].sort((x,y)=>!x-!y||x.localeCompare(y,'ja',{numeric:true})).map((s,_,all)=>{
     const b=a.filter(j=>(j.site||'')===s),k=siteKey(b[0]),o=auto?!shutG.has(k):V.so?.[k]??all.length===1;
-    return `<div class="sg ${o?'on':''} ${b.some(j=>j.id===V.cur)?'cur':''}"><h3><button class="row" data-grp="${esc(k)}" aria-expanded="${o}">${o?'':tabs(b)}<span class="cell"><span class="t">${esc(s||'納入先なし')}<small>${b.length}件</small></span>${o?'':soon(b)}${DOWN}</span></button></h3>${o?b.map(row).join(''):''}</div>`}).join('');
+    return `<div class="sg ${o?'on':''} ${b.some(j=>j.id===V.cur)?'cur':''}"><h3><button class="row" data-grp="${esc(k)}" aria-expanded="${o}">${o?'':tabs(b)}<span class="cell"><span class="t"><span>${esc(s||'納入先なし')}</span> <small>${b.length}件</small></span>${o?'':soon(b)}${DOWN}</span></button></h3>${o?b.map(row).join(''):''}</div>`}).join('');
   const group=([k,a])=>{const div=by==='client'&&a.some(j=>j.site);
     const open=auto?!shutG.has(k):V.op===k;
     return `<section class="grp ${open?'on':''} ${div?'by':''} ${a.some(j=>j.id===V.cur)?'cur':''}"><h2><button class="row" data-grp="${esc(k)}" aria-expanded="${open}">${open?'':tabs(a)}<span class="cell"><span class="t">${esc(by==='site'?a[0].site||'納入先なし':a[0].client)}</span>${open?'':soon(a)}<span class="p">${by==='site'?esc(a[0].client)+'・':''}仕事 ${a.length}件</span>${DOWN}</span></button></h2>${open?div?sites(a):a.map(row).join(''):''}</section>`};
@@ -712,11 +810,11 @@ function toggle(k,b){
 
 /* メモの設定（歯車） */
 const cutText=(s,n)=>s.length>n?s.slice(0,n)+'…':s;
-const menuHtml=m=>`<div class="menu" tabindex="-1"><button data-pickup="${esc(m.id)}">${menu.sel?`「${esc(cutText(menu.sel,10))}」を仕様に入れる`:'仕様に入れる'}</button><button data-photo="${esc(m.id)}">写真を足す</button><button data-memo="${esc(m.id)}">日付・写真を直す</button><div class="mf"><p class="sub">フラグ</p><div class="chips">${S.flags.map(f=>`<button class="chip" data-flag="${esc(f.id)}" aria-pressed="${has(m,f.id)}">${mark(f)}${esc(f.name)}${has(m,f.id)?TICK:''}</button>`).join('')}</div><button class="tx" data-flags>フラグの名前や色を決める</button></div><button class="del" data-delmemo="${esc(m.id)}">このメモを削除</button></div>`;
+const menuHtml=m=>`<div class="menu" tabindex="-1">${ro(m.job)?'':`<button data-pickup="${esc(m.id)}">${menu.sel?`「${esc(cutText(menu.sel,10))}」を仕様に入れる`:'仕様に入れる'}</button><button data-photo="${esc(m.id)}">写真を足す</button><button data-memo="${esc(m.id)}">日付・写真を直す</button>`}<div class="mf"><p class="sub">フラグ</p><div class="chips">${S.flags.map(f=>`<button class="chip" data-flag="${esc(f.id)}" aria-pressed="${has(m,f.id)}">${mark(f)}${esc(f.name)}${has(m,f.id)?TICK:''}</button>`).join('')}</div><button class="tx" data-flags>フラグの名前や色を決める</button></div>${ro(m.job)?'':`<button class="del" data-delmemo="${esc(m.id)}">このメモを削除</button>`}</div>`;
 const shut=()=>{menu=null;$('.menu')?.remove();$$('.gear').forEach(g=>g.setAttribute('aria-expanded',false))};
 /* メニューが下にはみ出すときは上向きに開く */
 function placeMenu(){
-  const m=$('.menu');if(!m)return;const box=$('#job').getBoundingClientRect(),dock=$('.dock').offsetHeight,r=m.getBoundingClientRect();
+  const m=$('.menu');if(!m)return;const box=$('#job').getBoundingClientRect(),dock=$('.dock')?.offsetHeight||0,r=m.getBoundingClientRect();
   if(r.bottom>box.bottom-dock&&r.top-60-r.height>box.top+56)m.classList.add('up');else m.scrollIntoView({block:'nearest'});
 }
 function drawFlags(){
@@ -725,7 +823,7 @@ function drawFlags(){
 
 /* 最初の一文が短ければ太字にする。「誰から・何で」を縦に拾い読みできる */
 const rich=t=>{const m=t.match(/^[^。\n]{1,16}[。\n]/);return m&&t.slice(m[0].length).trim()?`<b>${esc(m[0])}</b>${esc(t.slice(m[0].length))}`:esc(t)};
-const txt=m=>`<div class="txt ${m.text.trim()?'':'none'}" data-note="${esc(m.id)}" role="button" tabindex="0">${m.text.trim()?rich(m.text):'ここに書き足す'}</div>`;
+const txt=m=>ro(m.job)?`<div class="txt">${rich(m.text)}</div>`:`<div class="txt ${m.text.trim()?'':'none'}" data-note="${esc(m.id)}" role="button" tabindex="0">${m.text.trim()?rich(m.text):'ここに書き足す'}</div>`;
 const fit=t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};
 
 function drawJob(){
@@ -733,16 +831,16 @@ function drawJob(){
   const j=jobOf(V.cur),el=$('#job'),y=el.scrollTop;
   document.body.classList.toggle('open',!!j);
   if(!j){el.innerHTML='<div class="empty"><p>左の一覧から仕事を選ぶと、ここにメモが開きます</p></div>';return}
-  const sp=specs(j.id),me=memos(j.id),w=V.w[j.id]||{t:'',p:[]},now={};
-  const src=c=>[c.who,c.how].filter(Boolean).map(esc).join('・');
+  const R=ro(j.id),sp=specs(j.id),me=memos(j.id),w=V.w[j.id]||{t:'',p:[]},now={};
+  const src=c=>[c.who,c.how,writer('change:'+c.id)&&'記入 '+writer('change:'+c.id)].filter(Boolean).map(esc).join('・');
   sp.forEach(i=>i.h.forEach(h=>now[h.id]={label:i.label,top:i.h[0]}));
 
   /* 今の仕様：途中で変わった項目にだけ日付が付く */
   const GN=uniq2(S.items.filter(i=>i.job===j.id).map(i=>grpOf(i.label))),grouped=sp.some(i=>grpOf(i.label));
-  const spec=i=>{const [c,b]=i.h,o=opened.has(i.id);return `<div class="sp"><button class="sr" data-open="${esc(i.id)}" aria-expanded="${o}"><span class="l">${esc(grouped?shortOf(i.label):i.label)}</span><span class="v">${esc(c.value)}</span><span class="d">${b?fmt(c.date)+'〜':''}</span>${DOWN}${b&&!o?`<span class="was">${fmt(c.date)}〜　前は ${esc(cutText(b.value,24))}</span>`:''}</button>${o?`<ol class="hist">${i.h.map(h=>`<li><small>${fmt(h.date)} ${dow(h.date)}</small><div><p class="val">${esc(h.value)}</p>${src(h)||h.note?`<small>${[src(h),esc(h.note)].filter(Boolean).join('　')}</small>`:''}${thumbs(h.pics)}</div><button class="tx" data-edit="${esc(h.id)}">直す</button></li>`).join('')}</ol><div class="acts"><button data-change="${esc(i.id)}">変更を書く</button><button class="tx" data-label="${esc(i.id)}">項目名を直す</button></div>`:''}</div>`};
+  const spec=i=>{const [c,b]=i.h,o=opened.has(i.id);return `<div class="sp"><button class="sr" data-open="${esc(i.id)}" aria-expanded="${o}"><span class="l">${esc(grouped?shortOf(i.label):i.label)}</span><span class="v">${esc(c.value)}</span><span class="d">${b?fmt(c.date)+'〜':''}</span>${DOWN}${b&&!o?`<span class="was">${fmt(c.date)}〜　前は ${esc(cutText(b.value,24))}</span>`:''}</button>${o?`<ol class="hist">${i.h.map(h=>`<li><small>${fmt(h.date)} ${dow(h.date)}</small><div><p class="val">${esc(h.value)}</p>${src(h)||h.note?`<small>${[src(h),esc(h.note)].filter(Boolean).join('　')}</small>`:''}${thumbs(h.pics)}</div>${R?'':`<button class="tx" data-edit="${esc(h.id)}">直す</button>`}</li>`).join('')}</ol>${R?'':`<div class="acts"><button data-change="${esc(i.id)}">変更を書く</button><button class="tx" data-label="${esc(i.id)}">項目名を直す</button></div>`}`:''}</div>`};
 
   /* メモ：日付・フラグは左の列、本文は右の列 */
-  const tag=c=>{const n=now[c.id];if(!n)return'';const old=n.top.id!==c.id;return `<button class="chip tag ${old?'old':''}" data-edit="${esc(c.id)}"><span>${esc(n.label)}</span><b>${esc(c.value)}</b>${old?`<span>→ 今は ${esc(n.top.value)}</span>`:''}</button>`};
+  const tag=c=>{const n=now[c.id];if(!n)return'';const old=n.top.id!==c.id;return `<button class="chip tag ${old?'old':''}" ${R?'disabled':`data-edit="${esc(c.id)}"`}><span>${esc(n.label)}</span><b>${esc(c.value)}</b>${old?`<span>→ 今は ${esc(n.top.value)}</span>`:''}</button>`};
   const stale=c=>now[c.id]&&now[c.id].top.id!==c.id?1:0;
   const ch=sp.flatMap(i=>i.h),ids=new Set(me.map(m=>m.id)),used=counts(me);
   if(!used.some(([f])=>f.id===V.mf))V.mf='';
@@ -755,23 +853,25 @@ function drawJob(){
     if(byFlag){const k=rank(x.m);if(k===head)return'';head=k;const f=S.flags[k];return `<h3 class="sec">${f?mark(f)+esc(f.name):'フラグなし'}</h3>`}
     const y=toDate(x.date).getFullYear();if(y===year)return'';year=y;return `<h3 class="sec">${y}年</h3>`};
   const when=d=>{const n=left(d);return `<time datetime="${d}"><b>${byFlag?fmt(d):md(d)}</b> <small>${n===0?'今日':n===-1?'昨日':dow(d)}</small></time>`};
-  const ent=x=>{const {m,c}=x;return sec(x)+(m?`<article class="ent"><div class="meta">${when(m.date)}${flagsOf(m).map(tab).join('')}</div><button class="gear" data-gear="${esc(m.id)}" aria-expanded="${menu?.id===m.id}" aria-label="${md(m.date)}のメモの設定">${GEAR}</button><div class="bd">${txt(m)}<div class="chips tags">${ch.filter(x=>x.memo===m.id).sort((a,b)=>stale(a)-stale(b)||a.at-b.at).map(tag).join('')}</div>${thumbs(m.pics)}</div>${menu?.id===m.id?menuHtml(m):''}</article>`
+  const ent=x=>{const {m,c}=x;return sec(x)+(m?`<article class="ent"><div class="meta">${when(m.date)}${flagsOf(m).map(tab).join('')}${writer('memo:'+m.id)?`<span class="by">${esc(writer('memo:'+m.id))}</span>`:''}</div><button class="gear" data-gear="${esc(m.id)}" aria-expanded="${menu?.id===m.id}" aria-label="${md(m.date)}のメモの設定">${GEAR}</button><div class="bd">${txt(m)}<div class="chips tags">${ch.filter(x=>x.memo===m.id).sort((a,b)=>stale(a)-stale(b)||a.at-b.at).map(tag).join('')}</div>${thumbs(m.pics)}</div>${menu?.id===m.id?menuHtml(m):''}</article>`
     :`<article class="ent"><div class="meta">${when(c.date)}</div><div class="bd"><p class="sub">仕様だけ記録${src(c)?'　'+src(c):''}</p><div class="chips tags">${tag(c)}</div>${c.note?`<p>${esc(c.note)}</p>`:''}${thumbs(c.pics)}</div></article>`)};
   const fact=(t,s)=>{const n=s?left(s):0,off=j.status==='完了';return `<div><dt>${t}</dt><dd>${s?`${fmt(s)} <small>${dow(s)}</small>${off?'':` <small class="${n<=7?'near':''}">${rest(n)}</small>`}`:'未定'}</dd></div>`};
   const st=j.status==='進行中'?'':`<span class="st">${esc(j.status)}</span>`,fold=!!V.fold;
 
-  el.innerHTML=`<div class="bar"><button class="tx" id="backb" aria-label="一覧へ戻る">${BACK}</button><b role="heading" aria-level="1">${esc(j.name)}</b><button class="tx" data-editjob>編集</button></div>
+  const X=N.in?.[j.id],Y=N.out?.[j.id],E=R?'':'<button class="tx" data-editjob>編集</button>';
+  const share=N.people?`<button class="chip shr ${X||Y?'on':''}" data-share>${SHARE}${X?`${esc(who(X.o))}さんから共有（${X.p==='w'?'書ける':'見るだけ'}）`:Y?'共有中：'+esc(Object.keys(Y).map(who).join('・')):'共有する'}</button>`:'';
+  el.innerHTML=`<div class="bar"><button class="tx" id="backb" aria-label="一覧へ戻る">${BACK}</button><b role="heading" aria-level="1">${esc(j.name)}</b>${E}</div>
   <div class="cols">
-    <header class="head"><p class="sub">${st}${esc([j.client,j.site].filter(Boolean).join(' ／ '))}</p><h1>${esc(j.name)}</h1><dl class="facts">${fact('納期',j.due)}${fact('現地<span class="lo">作業</span>',j.work)}</dl><button class="tx" data-editjob>編集</button></header>
-    <section class="spec scroll ${sp.length>5&&!allSpec&&!grouped?'cut':''} ${fold?'fold':''}" aria-label="今の仕様"><div class="sh"><h2><button data-fold aria-expanded="${!fold}">今の仕様 <span class="sub">${sp.length}件</span>${DOWN}</button></h2><button class="tx" id="addspec">＋ 追加</button></div>${(grouped?GN.map(g=>{const a=sp.filter(i=>grpOf(i.label)===g),o=V.gs.includes(g);return a.length?`<h3 class="gh"><button data-sg="${esc(g)}" aria-expanded="${o}"><b>${esc(g||'そのほか')}</b><span class="sub">${a.length}件</span><span class="sub gd">${fmt(a[0].h[0].date)}</span>${DOWN}</button></h3>${o?a.map(spec).join(''):''}`:''}):sp.map(spec)).join('')||'<p class="sub">メモの歯車から「仕様に入れる」を押すと、決まったことがここに並びます。</p>'}${sp.length>5&&!grouped?`<button class="tx" id="more">ほか${sp.length-4}件を見る</button>`:''}</section>
+    <header class="head"><p class="sub">${st}${esc([j.client,j.site].filter(Boolean).join(' ／ '))}</p><h1>${esc(j.name)}</h1><dl class="facts">${fact('納期',j.due)}${fact('現地<span class="lo">作業</span>',j.work)}</dl>${share}${E}</header>
+    <section class="spec scroll ${sp.length>5&&!allSpec&&!grouped?'cut':''} ${fold?'fold':''}" aria-label="今の仕様"><div class="sh"><h2><button data-fold aria-expanded="${!fold}">今の仕様 <span class="sub">${sp.length}件</span>${DOWN}</button></h2>${R?'':'<button class="tx" id="addspec">＋ 追加</button>'}</div>${(grouped?GN.map(g=>{const a=sp.filter(i=>grpOf(i.label)===g),o=V.gs.includes(g);return a.length?`<h3 class="gh"><button data-sg="${esc(g)}" aria-expanded="${o}"><b>${esc(g||'そのほか')}</b><span class="sub">${a.length}件</span><span class="sub gd">${fmt(a[0].h[0].date)}</span>${DOWN}</button></h3>${o?a.map(spec).join(''):''}`:''}):sp.map(spec)).join('')||(R?'<p class="sub">まだ仕様はありません。</p>':'<p class="sub">メモの歯車から「仕様に入れる」を押すと、決まったことがここに並びます。</p>')}${sp.length>5&&!grouped?`<button class="tx" id="more">ほか${sp.length-4}件を見る</button>`:''}</section>
     <section class="memo" aria-label="メモ">
-      <div class="write ${w.t||w.p.length?'on':''}"><textarea id="w" rows="1" placeholder="メモを書く" aria-label="新しいメモ">${esc(w.t)}</textarea>${thumbs(w.p)}<div class="wt"><button class="tx" data-photo="">写真を足す</button><small>Ctrl＋Enterでも残せます</small><button class="pri" id="keepw">残す</button></div></div>
-      ${me.length||show.length?`<div class="mh ${used.length?'':'none'}"><h2>メモ <span class="sub">${me.length}件</span></h2>${used.length?`<select id="ms" aria-label="メモの並び順"><option value="new">新しい順</option><option value="flag" ${byFlag?'selected':''}>フラグ順</option></select><div class="chips">${used.map(([f,n])=>`<button class="chip" data-mf="${esc(f.id)}" aria-pressed="${V.mf===f.id}">${mark(f)}${esc(f.name)} ${n}${V.mf===f.id?CROSS:''}</button>`).join('')}</div>`:''}</div>`:'<div class="empty"><p>打合せや電話の内容を、そのまま自由に書けます</p></div>'}
+      ${R?'':`<div class="write ${w.t||w.p.length?'on':''}"><textarea id="w" rows="1" placeholder="メモを書く" aria-label="新しいメモ">${esc(w.t)}</textarea>${thumbs(w.p)}<div class="wt"><button class="tx" data-photo="">写真を足す</button><small>Ctrl＋Enterでも残せます</small><button class="pri" id="keepw">残す</button></div></div>`}
+      ${me.length||show.length?`<div class="mh ${used.length?'':'none'}"><h2>メモ <span class="sub">${me.length}件</span></h2>${used.length?`<select id="ms" aria-label="メモの並び順"><option value="new">新しい順</option><option value="flag" ${byFlag?'selected':''}>フラグ順</option></select><div class="chips">${used.map(([f,n])=>`<button class="chip" data-mf="${esc(f.id)}" aria-pressed="${V.mf===f.id}">${mark(f)}${esc(f.name)} ${n}${V.mf===f.id?CROSS:''}</button>`).join('')}</div>`:''}</div>`:`<div class="empty"><p>${R?'まだメモはありません':'打合せや電話の内容を、そのまま自由に書けます'}</p></div>`}
       ${show.map(ent).join('')}
     </section>
   </div>
-  <div class="dock"><button class="pri" id="compose">${w.t||w.p.length?'書きかけのメモを続ける':'メモを書く'}</button></div>`;
-  fit($('#w'));el.scrollTop=y;
+  ${R?'':`<div class="dock"><button class="pri" id="compose">${w.t||w.p.length?'書きかけのメモを続ける':'メモを書く'}</button></div>`}`;
+  if(!R)fit($('#w'));el.scrollTop=y;
 }
 const draw=()=>{drawList();drawJob()};
 
@@ -844,7 +944,7 @@ function drawForm(){
   const cell=f=>`<div class="f">${f.big?'':`<label for="f-${f.k}">${f.l}${f.req&&f.t!=='date'?'<i>必須</i>':''}</label>`}${inp(f)}${f.chips?`<div class="chips" data-chips="${f.k}"></div>`:''}<small id="f-${f.k}-h"></small></div>`;
   const half=F.f.filter(f=>f.half).map(cell).join('');let put=false;
   const more=F.f.filter(f=>f.more),src=D.memo?memoOf(D.memo):null;
-  $('#form').innerHTML=`<div class="fh"><button type="button" class="tx" data-cancel>やめる</button><h2 id="dlgt">${F.title(D)}</h2><button class="pri">${ok}</button></div><div class="fb">${src?.text.trim()?`<p class="quote">${esc(src.text)}</p>`:''}`+F.f.filter(f=>!f.more).map(f=>f.half?put?'':(put=true,`<div class="two">${half}</div>`):cell(f)).join('')+(more.length?`<details ${more.some(f=>v[f.k]?.length)?'open':''}><summary>誰から・補足・写真も書く</summary>${more.map(cell).join('')}</details>`:'')+`</div><div class="ff">${D.id&&D.kind!=='label'?'<button type="button" class="tx del" id="remove">削除</button>':''}<button type="button" data-cancel>やめる</button><button class="pri">${ok}</button></div>`;
+  $('#form').innerHTML=`<div class="fh"><button type="button" class="tx" data-cancel>やめる</button><h2 id="dlgt">${F.title(D)}</h2><button class="pri">${ok}</button></div><div class="fb">${src?.text.trim()?`<p class="quote">${esc(src.text)}</p>`:''}`+F.f.filter(f=>!f.more).map(f=>f.half?put?'':(put=true,`<div class="two">${half}</div>`):cell(f)).join('')+(more.length?`<details ${more.some(f=>v[f.k]?.length)?'open':''}><summary>誰から・補足・写真も書く</summary>${more.map(cell).join('')}</details>`:'')+`</div><div class="ff">${D.id&&D.kind!=='label'&&!(D.kind==='job'&&theirs(D.id))?'<button type="button" class="tx del" id="remove">削除</button>':''}<button type="button" data-cancel>やめる</button><button class="pri">${ok}</button></div>`;
   hints();
 }
 function hints(){
@@ -859,13 +959,14 @@ function cancel(){
   closeForm();
 }
 function submit(){
-  const {kind,v,id,job}=D,now=Date.now();
+  const {kind,v,id,job}=D,now=Date.now(),J=kind==='job'?id:job;
+  if(J&&(ro(J)||!jobOf(J)))return toast('この仕事には書けなくなりました。必要な文は、写してから閉じてください');
   let bad;forms[kind].f.forEach(f=>{if(f.req&&!String(v[f.k]||'').trim()&&!(f.k==='text'&&v.pics.length)){const h=$('#f-'+f.k+'-h');h.textContent='入力してください';h.className='err';bad=bad||$('#f-'+f.k)}});
   if(bad){bad.focus();return}
   for(const k in v)if(typeof v[k]==='string')v[k]=v[k].trim();
   const before=JSON.stringify(S),ch=o=>id?Object.fromEntries(Object.entries(o).filter(([k,x])=>JSON.stringify(x)!==JSON.stringify(D.o?.[k]))):o;let msg='保存しました',undo;
   if(kind==='job'){
-    const {kana,...n}=v;if(!id||kana!==D.o?.kana||n.client!==D.o?.client)kana?S.kana[n.client]=hira(kana):delete S.kana[n.client];
+    const {kana,...n}=v;if((!id||kana!==D.o?.kana||n.client!==D.o?.client)&&kana!==kanaOf(n.client))kana?S.kana[n.client]=hira(kana):delete S.kana[n.client];
     if(id)Object.assign(S.jobs.find(j=>j.id===id),ch(n),{up:now});
     else{const j={id:uid(),at:now,...n};S.jobs.push(j);V.cur=j.id}
     reveal();
@@ -907,7 +1008,7 @@ async function addPics(files,job,id){
   if(V.cur===job)drawJob();
 }
 function keepNote(){
-  const w=V.w[V.cur];if(!w||!w.t.trim()&&!w.p.length){$('#w').focus();return}
+  if(ro(V.cur))return;const w=V.w[V.cur];if(!w||!w.t.trim()&&!w.p.length){$('#w').focus();return}
   S.memos.push({id:uid(),job:V.cur,date:day(0),text:w.t.trim(),pics:w.p,flags:[],at:Date.now()});delete V.w[V.cur];V.mf='';save();saveV();draw();$('#job').scrollTop=0;
 }
 
@@ -920,9 +1021,14 @@ document.addEventListener('click',e=>{
   else if(d.gear){if(menu?.id===d.gear)return shut();menu={id:d.gear,sel:picked(d.gear)};drawJob();placeMenu();$('.menu').focus({preventScroll:true})}
   else if(d.pickup){const s=menu?.sel||'';shut();pickup(d.pickup,s)}
   else if(d.photo!==undefined){shut();const f=$('#pf');f.value='';f.dataset.to=d.photo;f.dataset.job_=V.cur;f.click()}
-  else if(d.flag){const m=memoOf(menu.id),a=m.flags||[];m.flags=a.includes(d.flag)?a.filter(x=>x!==d.flag):[...a,d.flag];m.up=Date.now();save();draw();placeMenu()}
+  else if(d.flag){const m=memoOf(menu.id),a=fl(m);setFl(m,a.includes(d.flag)?a.filter(x=>x!==d.flag):[...a,d.flag]);save();draw();placeMenu()}
   else if(d.flags!==undefined){shut();drawFlags();$('#fd').showModal();$('#fd').focus()}
   else if(d.delmemo){const before=JSON.stringify(S);shut();memoOf(d.delmemo).del=Date.now();save();draw();toast('削除しました',before)}
+  else if(d.share!==undefined){sh={job:V.cur,to:{...N.out?.[V.cur]}};drawShare();$('#sd').showModal();$('#sd').focus()}
+  else if(d.sto){d.v?sh.to[d.sto]=d.v:delete sh.to[d.sto];$$('[data-sto]').filter(x=>x.dataset.sto===d.sto).forEach(x=>x.setAttribute('aria-pressed',x===b))}
+  else if(d.pop){if((d.pop==='off'||d.pop==='rekey')&&!d.sure){d.sure=1;b.textContent=d.pop==='off'?'本当に止める':'前のリンクは使えなくなります。作り直す';return}b.disabled=true;person(d.pop,{id:d.pid}).then(()=>b.disabled=false)}
+  else if(d.pcopy!==undefined)navigator.clipboard.writeText(linkOf(inv.key)).then(()=>toast('コピーしました。本人だけに渡してください'),()=>toast('コピーできませんでした'));
+  else if(d.phide!==undefined){inv=null;drawNet()}
   else if(d.fold!==undefined){V.fold=!V.fold;saveV();drawJob();$('[data-fold]').focus({preventScroll:true})}
   else if(d.sg!==undefined){V.gs=V.gs.includes(d.sg)?V.gs.filter(g=>g!==d.sg):[...V.gs,d.sg];saveV();drawJob();$$('[data-sg]').find(e=>e.dataset.sg===d.sg).focus({preventScroll:true})}
   else if(d.mf){V.mf=V.mf===d.mf?'':d.mf;saveV();drawJob()}
@@ -937,7 +1043,7 @@ document.addEventListener('click',e=>{
   else if(d.pic){if(!pics.has(d.pic)){b.innerHTML='<small>読み込み中</small>';return want(d.pic)}$('#view img').src=pics.get(d.pic);$('#view').showModal()}
   else if(d.pick){const f=forms[D.kind].f.find(f=>f.k===d.pick),n=f.t==='pick'&&f.k==='how'&&D.v.how===d.v?'':d.v;D.v[d.pick]=n;D.dirty=true;keep();const i=$('#f-'+d.pick);if(i)i.value=n;else $$(`[data-pick=${d.pick}]`).forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===n));if(d.pick==='client')knownKana();hints()}
   else if(d.cancel!==undefined)cancel();
-  else if(d.editjob!==undefined){const {id,client,name,site,due,work,status}=jobOf(V.cur);openForm('job',{client,kana:S.kana[client]||'',name,site,due,work,status},{id})}
+  else if(d.editjob!==undefined){const {id,client,name,site,due,work,status}=jobOf(V.cur);openForm('job',{client,kana:kanaOf(client),name,site,due,work,status},{id})}
   else if(b.closest('#view'))$('#view').close();
   else switch(b.id){
     case'newjob':openForm('job',{client:V.client,kana:S.kana[V.client]||'',name:'',site:V.site,due:'',work:'',status:'進行中'});break;
@@ -950,6 +1056,10 @@ document.addEventListener('click',e=>{
     case'keepw':keepNote();break;
     case'backb':V.cur='';menu=null;saveV();draw();$('#list').scrollTop=listY;break;
     case'clear':Object.assign(V,{q:'',client:'',site:'',status:'',flag:''});$('#q').value='';refilter();break;
+    case'sdclose':$('#sd').close();break;
+    case'sok':sendShare(b,{to:sh.to},Object.keys(sh.to).length?'共有しました':'共有をやめました');break;
+    case'sleave':if(!b.dataset.sure){b.dataset.sure=1;b.textContent='本当に抜ける';break}sendShare(b,{leave:1},'共有から抜けました');break;
+    case'sadd':$('#sd').close();openNet();$('#padd')?.focus();break;
     case'syncb':openNet();break;
     case'ndclose':$('#nd').close();break;
     case'nsync':b.disabled=true;sync().then(()=>{b.disabled=false;toast(err?err.message:'そろえました')});break;
@@ -998,7 +1108,7 @@ document.addEventListener('change',e=>{
 $('#fnew').addEventListener('submit',e=>{e.preventDefault();const n=$('#fname').value.trim();if(!n)return $('#fname').focus();
   if(S.flags.some(f=>norm(f.name)===norm(n)))return toast('同じ名前のフラグがあります');
   const c=Object.keys(COL).find(c=>!S.flags.some(f=>f.color===c))||'赤';S.flags.push({id:uid(),name:n,color:c});$('#fname').value='';save();draw();drawFlags()});
-for(const k of['fd','dlg','nd'])$('#'+k).addEventListener('close',()=>document.body.append($('#toast')));
+for(const k of['fd','dlg','nd','sd'])$('#'+k).addEventListener('close',()=>document.body.append($('#toast')));
 document.addEventListener('pointerdown',e=>{if(menu&&!e.target.closest('.menu,.gear'))shut()});
 document.addEventListener('keydown',e=>{
   if(menu&&e.key==='Escape'){const g=$(`[data-gear="${menu.id}"]`);shut();g?.focus()}
@@ -1011,7 +1121,11 @@ for(const k of['pointerdown','keydown'])addEventListener(k,()=>lastUse=Date.now(
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();else if(N.api&&S&&waiting()){clearTimeout(st);sync()}});
 addEventListener('online',()=>sync());addEventListener('focus',()=>{if(Date.now()-okAt>5000)sync()});
 setInterval(()=>{if(late&&S)redraw();if(!document.hidden&&N.api&&Date.now()>nextAt)sync()},2000);
-$('#nd').addEventListener('submit',e=>{e.preventDefault();goConnect()});
+$('#nd').addEventListener('submit',e=>{
+  e.preventDefault();const id=e.target.id;if(id==='nf')return goConnect();
+  const i=$('input',e.target),b=$('button',e.target),name=i.value.trim();if(!name)return i.focus();
+  b.disabled=true;person(id==='pa'?'add':'name',id==='pa'?{name}:{id:N.me,name}).then(ok=>{b.disabled=false;if(ok)toast(id==='pa'?`${name}さんを追加しました。接続リンクを渡してください`:'名前を保存しました')});
+});
 $('#nfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)takeIn(f)});
 
 (async()=>{
@@ -1026,11 +1140,11 @@ $('#nfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
     (await store.keys(d)).forEach(k=>String(k).startsWith('p:')&&have.add(k.slice(2)));if(stopped)return;db=d}
   catch(e){clearTimeout(slow);say('この端末に保存した内容を読み込めませんでした。中身は変えていません。開き直してください。');return}
   clearTimeout(slow);
-  S=o.state||{jobs:[],items:[],changes:[],memos:[],flags:flags0(),kana:{}};if(o.net)N=o.net;B=o.base||{};PQ=o.pq||[];
+  S=o.state||{jobs:[],items:[],changes:[],memos:[],flags:flags0(),kana:{},mf:{}};if(o.net)N=o.net;S.mf||={};if(N.db&&!N.me)N.me=ADMIN;B=o.base||{};PQ=o.pq||[];
   if(o.view)Object.assign(V,o.view);
   /* 接続リンクで開いたとき。まだつないでいない端末だけ、そのままつなぐ */
   const l=linkIn(location.hash),app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;let ask='';
-  if(l&&N.api&&idOf(N.api)===l.id){if(l.key!==N.seen)N.key=N.seen=l.key}
+  if(l&&N.api&&idOf(N.api)===l.id){if(l.key!==N.seen){if(l.key!==N.key){N.prev=N.key;N.key=l.key}N.seen=l.key}}
   else if(l&&!N.api&&!S.jobs.length)N={api:apiOf(l.id),key:l.key,db:'',rev:0,seen:l.key};
   else if(l)ask=N.api?'この端末は、もう別の保存先につながっています':'接続リンクを貼り直してください';
   if(l&&!touch.matches)history.replaceState(null,'',location.pathname);
