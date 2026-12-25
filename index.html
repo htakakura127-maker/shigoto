@@ -305,6 +305,23 @@ body.open{background:var(--desk)}
 #newjob{white-space:nowrap}
 .pics small{font-size:14px;font-weight:400}
 #nb,#sb{padding-bottom:32px}
+/* 暗証番号。かかっている間は、下の画面を描かない */
+body.locked>*:not(#lock){visibility:hidden!important}
+#lock{width:100%!important;height:100%!important;max-width:none;max-height:none;margin:0;border:0;border-radius:0!important;background:var(--desk)}
+#lock[open]{display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)}
+#lock::backdrop{background:var(--desk)}
+#lkb{width:min(300px,100%);text-align:center}
+#lkb h2{font-size:20px;margin-bottom:6px}
+#lkb p{min-height:3.2em;font-size:14px;color:var(--sub)}
+#lkb p.err{color:var(--ng);font-weight:700}
+.dots{display:flex;justify-content:center;gap:20px;margin:12px 0 24px}
+.dots i{width:16px;height:16px;border:2px solid var(--edge);border-radius:50%}
+.dots i.on{background:var(--act);border-color:var(--act)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.keys button{height:60px;font-size:24px;font-weight:400;background:var(--paper);touch-action:manipulation}
+.keys button:last-child{font-size:16px}
+.keys .tx{font-size:16px;background:none}
+#lkb .stack{display:grid;gap:10px}
 .meta .by{font-size:14px;color:var(--sub)}
 .shr{margin-top:8px}
 .shr svg{width:16px;height:16px}
@@ -346,6 +363,7 @@ body.open{background:var(--desk)}
 <dialog id="fd" class="scroll" aria-labelledby="fdt" tabindex="-1"><div class="fh"><h2 id="fdt">フラグを決める</h2><button class="tx" id="fdclose">閉じる</button></div><div class="fb"><p class="sub">上にあるフラグほど、フラグ順で先に並びます。</p><div id="frows"></div><form class="fnew" id="fnew"><input id="fname" autocomplete="off" placeholder="新しいフラグの名前" aria-label="新しいフラグの名前"><button>追加</button></form></div></dialog>
 <dialog id="nd" class="scroll" aria-labelledby="ndt" tabindex="-1"><div class="fh"><h2 id="ndt">保存と共有</h2><button class="tx" id="ndclose">閉じる</button></div><div class="fb" id="nb"></div></dialog>
 <dialog id="sd" class="scroll" aria-labelledby="sdt" tabindex="-1"><div class="fh"><h2 id="sdt">仕事の共有</h2><button class="tx" id="sdclose">閉じる</button></div><div class="fb" id="sb"></div></dialog>
+<dialog id="lock" aria-label="暗証番号" tabindex="-1"><div id="lkb"></div></dialog>
 <input type="file" id="nfile" accept=".json,application/json" hidden>
 <input type="file" id="pf" accept="image/*" multiple hidden>
 <div id="toast" role="status" hidden></div>
@@ -507,7 +525,7 @@ function access(r){
 }
 
 async function sync(){
-  if(!N.api||!db||!S||stopped)return;
+  if(!N.api||!db||!S||stopped||!booted)return;
   if(syncing){again=true;return}
   syncing=true;err=null;let got=false;badge();
   try{
@@ -670,7 +688,7 @@ function drawNet(say=''){
     <div class="acts2"><button id="nsync">今すぐそろえる</button><button id="nlink">接続リンクをコピー</button></div>
     ${phone?'':`<h3>自分のiPhoneで開く</h3>${showQr?`${qr(myLink())}<p class="sub">iPhoneのカメラで読み取り、Safariで開きます。このQRコードがあれば誰でもあなたのメモを見られるので、人に見せないでください。</p><button class="tx" id="nqr">QRコードを隠す</button>`:'<button id="nqr">QRコードを出す</button>'}`}`
   :`<p>${say?'':'Googleにつなぐと、PCとiPhoneで同じ内容になります。'}</p><form id="nf"><div class="f"><label for="nu">ウェブアプリのURL（または接続リンク）</label><input id="nu" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/…/exec"></div><div class="f"><label for="nk">合言葉</label><input id="nk" autocomplete="off" autocapitalize="off" spellcheck="false"><small>接続リンクを貼ったときは、書かなくてかまいません</small></div><p class="err" id="ne" role="alert">${esc(say)}</p><button class="pri" id="ngo">つなぐ</button></form>`)
-  +(N.api?peopleHtml():'')+`<h3>控え</h3><p class="sub">すべての内容と写真を1つのファイルにします。iPhoneでは、保存先にiCloud Driveも選べます。</p><div class="acts2"><button id="nout">控えを保存</button><button id="nin">控えから取り込む</button></div>`
+  +(N.api?peopleHtml():'')+(PIN?`<h3>暗証番号</h3><p class="sub">この端末だけのものです。Googleには送らないので、管理する人にも分かりません。</p><div class="f"><label for="pkeep">次に聞くまで</label><select id="pkeep">${[[0,'毎回聞く'],[1,'1日'],[7,'7日'],[30,'30日']].map(([v,t])=>`<option value="${v}" ${(PIN.keep||0)===v?'selected':''}>${t}</option>`).join('')}</select><small>最後に暗証番号を入れたときから数えます。その間は、この端末を開ける人なら誰でも見られます。</small></div><div class="acts2"><button id="plock">今すぐロックする</button><button id="pchg">暗証番号を変える</button></div>`:'')+`<h3>控え</h3><p class="sub">すべての内容と写真を1つのファイルにします。iPhoneでは、保存先にiCloud Driveも選べます。</p><div class="acts2"><button id="nout">控えを保存</button><button id="nin">控えから取り込む</button></div>`
   +(N.api?`<h3>この端末をやめる</h3><p class="sub">この端末の中の内容と接続を消します。Googleの内容は消えません。${phone?'ホーム画面のアイコンも消してください。':''}</p><button class="del" id="nbye">この端末から消す</button>`:'');
 }
 /* 使う人。追加や停止は、管理する人（u0）だけができる */
@@ -698,6 +716,74 @@ async function sendShare(b,o,msg){
   b.disabled=true;
   try{await sync();if(err)throw err;await call('share',{job:sh.job,...o});await sync();$('#sd').close();draw();toast(msg)}catch(e){b.disabled=false;toast(e.code==='off'?'つながっているときに、もう一度押してください':e.message)}
 }
+/* 暗証番号。この端末の中だけに、元の数字へ戻せない形で持つ。Googleにも控えにも入れない */
+let PIN=null,locked=false,lk=null,booted=false,hidAt=0,lkT=0;
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const keyDig=async k=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('shigoto '+k)));
+async function pinDig(pin,salt){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:200000},k,256));
+}
+/* 5回まちがえたら1分、次から5分、10回をこえたら1時間待つ */
+const pinWait=n=>n<5?0:n===5?6e4:n<10?3e5:36e5;
+/* iPhoneのSafariでは、ホーム画面に追加できるようリンクを付けておく。鍵がかかっている間は外す */
+const showLink=on=>history.replaceState(null,'',location.pathname+(on&&N.api&&touch.matches&&!navigator.standalone?'#c='+idOf(N.api)+'.'+N.key:''));
+function lock(change=false){
+  showLink(false);
+  return new Promise(done=>{lk={step:PIN?(change?'old':'in'):'new',a:'',first:'',msg:'',change,done,busy:false};locked=true;document.body.classList.add('locked');drawLock();const d=$('#lock');if(!d.open)d.showModal();d.focus()});
+}
+/* しばらく聞かない（日数 keep）。最後に入れた時刻 ok から数える。時計が戻されていたら聞く */
+const pinOk=()=>{const t=PIN?.keep?Date.now()-PIN.ok:-1;return t>=0&&t<PIN.keep*864e5};
+const enter=()=>pinOk()?showLink(true):lock();
+function unlock(){const f=lk.done;lk=null;locked=false;clearTimeout(lkT);document.body.classList.remove('locked');$('#lock').close();showLink(true);f()}
+function drawLock(){
+  clearTimeout(lkT);if(!lk)return;const w=PIN&&/^(in|old)$/.test(lk.step)?Math.ceil((PIN.until-Date.now())/1000):0;
+  if(lk.step==='forget'){
+    const n=N.api?waiting():0;
+    $('#lkb').innerHTML=`<h2>暗証番号を忘れたとき</h2><p>暗証番号は、管理する人にも分かりません。この端末の中を消して、つなぎ直します。Googleに届いている内容は消えません。</p>${N.api?(n?`<p class="err">まだ送っていない${n}件は消えます。</p>`:''):'<p class="err">Googleにつないでいないので、この端末の内容はすべて消えます。</p>'}<p>つなぎ直すには、接続リンクが必要です。ほかの端末の「接続リンクをコピー」で写すか、管理する人にもらってください。</p><div class="stack"><button class="del" data-lk="wipe">この端末の中を消す</button><button data-lk="back">戻る</button></div>`;
+    return;
+  }
+  const T={in:['暗証番号','4桁の数字を入れてください'],old:['暗証番号を変える','今の暗証番号を入れてください'],new:['新しい暗証番号を決める','この端末を開くときに使う、4桁の数字です。管理する人にも分かりません'],again:['もう一度入れる','確かめのため、同じ数字を入れてください']}[lk.step];
+  const msg=w>0?`まちがいが続いたので、${w>90?'あと'+Math.ceil(w/60)+'分':'あと'+w+'秒'}待ってください`:lk.msg;
+  const f=document.activeElement?.dataset?.lk;
+  $('#lkb').innerHTML=`<h2>${T[0]}</h2><p class="${msg?'err':''}" role="status">${msg||T[1]}</p><div class="dots" role="img" aria-label="${lk.a.length}桁入力済み">${[0,1,2,3].map(i=>`<i class="${i<lk.a.length?'on':''}"></i>`).join('')}</div><div class="keys">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-lk="${n}" ${w>0?'disabled':''}>${n}</button>`).join('')}${lk.change?'<button class="tx" data-lk="quit">やめる</button>':'<span></span>'}<button data-lk="0" ${w>0?'disabled':''}>0</button><button class="tx" data-lk="del" aria-label="1つ消す">消す</button></div>${/^(in|old)$/.test(lk.step)?'<button class="tx" data-lk="forget">暗証番号を忘れた</button>':''}`;
+  if(f)$(`[data-lk="${f}"]`)?.focus();
+  if(w>0)lkT=setTimeout(drawLock,1000);
+}
+async function pressLock(k,b){
+  if(!lk||lk.busy)return;
+  if(k==='quit'&&lk.change)return unlock();
+  if(k==='forget'||k==='back'){lk.step=k==='back'?(lk.change?'old':'in'):'forget';lk.a=lk.msg='';return drawLock()}
+  if(k==='wipe'){
+    if(!b.dataset.sure){b.dataset.sure=1;b.textContent='本当に消す';return}
+    lk.busy=true;b.disabled=true;b.textContent='消しています';if(N.api&&waiting()){booted=true;await Promise.race([sync(),new Promise(r=>setTimeout(r,15000))])}
+    const lost=N.key?await keyDig(N.key):undefined;stopped=true;const d=db;db=null;clearTimeout(st);
+    await new Promise((ok,ng)=>{const t=d.transaction('kv','readwrite'),o=t.objectStore('kv');o.clear();if(lost)o.put(lost,'lost');t.oncomplete=ok;t.onerror=ng});
+    return location.reload();
+  }
+  if(k==='del'){lk.a=lk.a.slice(0,-1);return drawLock()}
+  if(!/^\d$/.test(k)||lk.step==='forget'||/^(in|old)$/.test(lk.step)&&PIN.until>Date.now())return;
+  lk.msg='';lk.a+=k;drawLock();if(lk.a.length<4)return;
+  lk.busy=true;const a=lk.a;
+  try{
+    if(lk.step==='in'||lk.step==='old'){
+      /* 先に回数を増やして残す。途中で閉じても、数え直しにならない */
+      PIN.n++;PIN.until=Date.now()+pinWait(PIN.n);store.put('pin',{...PIN});
+      if(await pinDig(a,PIN.s)===PIN.h){PIN.n=PIN.until=0;PIN.ok=Date.now();store.put('pin',{...PIN});if(lk.step==='in')return unlock();lk.step='new'}
+      else{lk.msg='暗証番号が違います';if(PIN.until)PIN.until=Date.now()+pinWait(PIN.n)}
+    }else if(lk.step==='new'){lk.first=a;lk.step='again'}
+    else if(a!==lk.first){lk.step='new';lk.msg='2回の数字が違いました。もう一度決めてください'}
+    else{const salt=hex(crypto.getRandomValues(new Uint8Array(16)));PIN={s:salt,h:await pinDig(a,salt),n:0,until:0,keep:PIN?.keep||0,ok:Date.now()};store.put('pin',{...PIN});const c=lk.change;unlock();if(c)toast('暗証番号を変えました');return}
+    lk.a='';
+  }catch(e){if(lk){lk.a='';lk.msg='確かめられませんでした。もう一度入れてください'}}
+  finally{if(lk){lk.busy=false;drawLock()}}
+}
+$('#lock').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-lk]');if(b)pressLock(b.dataset.lk,b)});
+$('#lock').addEventListener('cancel',e=>{e.preventDefault();if(lk?.change)pressLock('quit')});
+$('#lock').addEventListener('close',()=>{if(!locked)return;if(stopped){locked=false;lk=null;document.body.classList.remove('locked')}else $('#lock').showModal()});
+document.addEventListener('keydown',e=>{if(!locked||e.ctrlKey||e.metaKey||e.altKey)return;if(/^\d$/.test(e.key)){e.preventDefault();pressLock(e.key)}else if(e.key==='Backspace'){e.preventDefault();pressLock('del')}});
+/* 5分以上ほかの画面にいたら、戻ったときにもう一度聞く */
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(booted&&!locked&&!stopped&&PIN&&hidAt&&!pinOk()&&(PIN.keep||Date.now()-hidAt>3e5))lock()});
 const openNet=say=>{showQr=false;inv=null;drawNet(say);const d=$('#nd');if(!d.open)d.showModal();d.focus()};
 async function goConnect(){
   const u=$('#nu').value.trim(),l=linkIn(u),id=l?.id||idOf(u),key=l?.key||$('#nk').value.trim(),e=$('#ne'),b=$('#ngo');e.textContent='';
@@ -1056,6 +1142,8 @@ document.addEventListener('click',e=>{
     case'keepw':keepNote();break;
     case'backb':V.cur='';menu=null;saveV();draw();$('#list').scrollTop=listY;break;
     case'clear':Object.assign(V,{q:'',client:'',site:'',status:'',flag:''});$('#q').value='';refilter();break;
+    case'plock':PIN.ok=0;store.put('pin',{...PIN});$('#nd').close();lock();break;
+    case'pchg':$('#nd').close();lock(true);break;
     case'sdclose':$('#sd').close();break;
     case'sok':sendShare(b,{to:sh.to},Object.keys(sh.to).length?'共有しました':'共有をやめました');break;
     case'sleave':if(!b.dataset.sure){b.dataset.sure=1;b.textContent='本当に抜ける';break}sendShare(b,{leave:1},'共有から抜けました');break;
@@ -1102,13 +1190,14 @@ document.addEventListener('input',e=>{
 $('#pf').addEventListener('change',e=>addPics([...e.target.files],e.target.dataset.job_,e.target.dataset.to));
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
-  if(t.id==='ms'){V.ms=t.value;saveV();drawJob()}
+  if(t.id==='pkeep'){PIN.keep=+t.value;store.put('pin',{...PIN});toast(PIN.keep?`この端末では、${PIN.keep}日間は暗証番号を聞きません`:'開くたびに暗証番号を聞きます')}
+  else if(t.id==='ms'){V.ms=t.value;saveV();drawJob()}
   else if(d.fn||d.fc){const f=S.flags.find(f=>f.id===(d.fn||d.fc));if(d.fc)f.color=t.value;else if(t.value.trim())f.name=t.value.trim();else t.value=f.name;save();draw();if(d.fc)$('.mk',t.parentElement).style.setProperty('--f',COL[f.color])}
 });
 $('#fnew').addEventListener('submit',e=>{e.preventDefault();const n=$('#fname').value.trim();if(!n)return $('#fname').focus();
   if(S.flags.some(f=>norm(f.name)===norm(n)))return toast('同じ名前のフラグがあります');
   const c=Object.keys(COL).find(c=>!S.flags.some(f=>f.color===c))||'赤';S.flags.push({id:uid(),name:n,color:c});$('#fname').value='';save();draw();drawFlags()});
-for(const k of['fd','dlg','nd','sd'])$('#'+k).addEventListener('close',()=>document.body.append($('#toast')));
+for(const k of['fd','dlg','nd','sd','lock'])$('#'+k).addEventListener('close',()=>document.body.append($('#toast')));
 document.addEventListener('pointerdown',e=>{if(menu&&!e.target.closest('.menu,.gear'))shut()});
 document.addEventListener('keydown',e=>{
   if(menu&&e.key==='Escape'){const g=$(`[data-gear="${menu.id}"]`);shut();g?.focus()}
@@ -1136,20 +1225,23 @@ $('#nfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
     ok();stopped=true;db=null;S=null;clearTimeout(slow);document.body.classList.remove('open');$$('dialog[open]').forEach(d=>d.close());$('#job').innerHTML='';$('#syncb').textContent='';$('.lh').inert=true;say('別の画面で開いたので、こちらは止めました。書いた内容は保存されています。','こちらで使う')}));
   if(stopped)return;
   const o={};
-  try{const d=await store.open(),K=['state','view','draft','net','base','pq'];const v=await Promise.all(K.map(k=>store.get(k,d)));K.forEach((k,i)=>o[k]=v[i]);
+  try{const d=await store.open(),K=['state','view','draft','net','base','pq','pin','lost'];const v=await Promise.all(K.map(k=>store.get(k,d)));K.forEach((k,i)=>o[k]=v[i]);
     (await store.keys(d)).forEach(k=>String(k).startsWith('p:')&&have.add(k.slice(2)));if(stopped)return;db=d}
   catch(e){clearTimeout(slow);say('この端末に保存した内容を読み込めませんでした。中身は変えていません。開き直してください。');return}
   clearTimeout(slow);
   S=o.state||{jobs:[],items:[],changes:[],memos:[],flags:flags0(),kana:{},mf:{}};if(o.net)N=o.net;S.mf||={};if(N.db&&!N.me)N.me=ADMIN;B=o.base||{};PQ=o.pq||[];
   if(o.view)Object.assign(V,o.view);
   /* 接続リンクで開いたとき。まだつないでいない端末だけ、そのままつなぐ */
-  const l=linkIn(location.hash),app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;let ask='';
+  PIN=o.pin||null;
+  let l=linkIn(location.hash);const app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;let ask='';
+  /* 暗証番号を忘れて消した端末では、アイコンに残った古いリンクだけでは開かない */
+  if(l&&!N.api&&o.lost&&await keyDig(l.key)===o.lost){l=null;ask='接続リンクを貼り直してください'}
   if(l&&N.api&&idOf(N.api)===l.id){if(l.key!==N.seen){if(l.key!==N.key){N.prev=N.key;N.key=l.key}N.seen=l.key}}
   else if(l&&!N.api&&!S.jobs.length)N={api:apiOf(l.id),key:l.key,db:'',rev:0,seen:l.key};
   else if(l)ask=N.api?'この端末は、もう別の保存先につながっています':'接続リンクを貼り直してください';
-  if(l&&!touch.matches)history.replaceState(null,'',location.pathname);
   if(l&&!ask)store.put('net',N);
   if(!jobOf(V.cur))V.cur='';if(!V.cur&&matchMedia('(min-width:840px)').matches)V.cur=live(S.jobs)[0]?.id||'';
+  await enter();if(stopped)return;booted=true;
   reveal();draw();badge();
   if(o.draft&&forms[o.draft.kind]){D=o.draft;drawForm();$('#dlg').showModal();$('#dlg').focus();toast('書きかけの内容を戻しました')}
   else if(!N.api)openNet(ask);
