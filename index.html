@@ -89,11 +89,12 @@ h2 .cell .t{font-size:17px}
 .grp.on h2 .cell{border-top-width:1px;border-radius:10px 10px 0 0;background:var(--head)}
 .grp.on h2 svg{rotate:180deg}
 .grp.on>.row:last-child .cell,.sg .row:last-child .cell{border-radius:0 0 10px 10px}
-/* 客先を開いた中：納入先ごとに1枚ずつ離し、その下に仕事を並べる */
-.grp.on.by h2 .cell{border-radius:10px}
-.sg{margin-top:6px}
-.sg h3{display:flex;justify-content:space-between;gap:12px;margin-left:var(--gut);padding:10px 14px 2px 20px;background:var(--paper);border:1px solid var(--rim);border-bottom:0;border-radius:10px 10px 0 0;font-size:14px;font-weight:700;line-height:1.4;color:var(--sub)}
-.sg h3 span{flex:none;font-weight:400}
+/* 客先を開いた中：四角は1つのまま、納入先を帯で分け、仕事は一段下げる */
+.sg:not(:last-child) .row:last-child .cell{border-radius:0;border-bottom:0}
+.grp.on.by h2 .cell{background:var(--paper);border-bottom:0}
+.sg h3{display:flex;justify-content:space-between;gap:12px;margin-left:var(--gut);padding:6px 14px 6px 20px;background:var(--head);border:1px solid var(--rim);font-size:14px;font-weight:700;line-height:1.5;color:var(--ink)}
+.sg h3 span{flex:none;font-weight:400;color:var(--sub)}
+.sg .cell{padding-left:34px}
 .t{font-weight:700;line-height:1.4;word-break:auto-phrase}
 .k{grid-column:2;grid-row:1/3;line-height:1.4;text-align:right;white-space:nowrap}
 .k small{display:block;margin-top:3px}
